@@ -11,5 +11,5 @@ Creative Combinator akseleratsiya dasturi uchun YouTube platformasi (Jilo AI). D
 - Stack: Vite + React + TS + Tailwind 4 + shadcn/ui (radix-nova, `npx shadcn add ...`), recharts, TanStack Table v8, react-router (hash), motion, react-dropzone. Paket — yarn. Sahifalar `React.lazy` bilan.
 - Dizayn: rangli. Brend — binafsha (`--primary`), holatlar — `success/warning/destructive/info`, grafik seriyalari — `--chart-1..5` (dataviz palitrasi, CVD tekshiruvidan o'tgan; tartibni o'zgartirmang). Yorug'/qorong'i rejim. Shriftlar: Bricolage Grotesque (sarlavha), Onest (matn), JetBrains Mono (vaqt/raqam). Belgisi — kesish lentasi (`src/components/timeline.tsx`).
 - Matn: o'zbekcha, qisqa, tavsif matnlarsiz.
-- Deploy: `main`ga push → GitHub Actions → GitHub Pages, domen `cc.jiloai.uz`. Repo Variables: `VITE_GOOGLE_CLIENT_ID`, `VITE_API_URL`.
+- Deploy: `main`ga push → GitHub Actions → GitHub Pages, domen `cc.jiloai.uz`. Repo Variables: `VITE_GOOGLE_CLIENT_ID`, `VITE_API_URL`. Repo `adawev/creative-combinator` **public** bo'lishi shart (shaxsiy bepul akkauntda private repo'da Pages o'chadi → sayt 404). Domen Pages sozlamasida (`cname`), DNS — Cloudflare CNAME (proxy yo'q).
 - Ishga tushirish: `yarn && yarn dev`; backend: `cd server && uvicorn app.main:app --reload`; testlar: `cd server && python -m pytest -q`.
