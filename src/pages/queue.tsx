@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { flexRender, getCoreRowModel, useReactTable, type ColumnDef } from '@tanstack/react-table'
-import { MoreHorizontal, Send, Trash2 } from 'lucide-react'
+import { ExternalLink, MoreHorizontal, Send, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -12,12 +12,13 @@ import { PageHeader, StatusBadge, Thumb } from '@/components/bits'
 import { compact, tc, visibilityLabel, when } from '@/lib/format'
 import { useStore, type Job } from '@/lib/store'
 
-type Filter = 'all' | 'active' | 'scheduled' | 'done'
+type Filter = 'all' | 'active' | 'scheduled' | 'done' | 'failed'
 const match: Record<Filter, (j: Job) => boolean> = {
   all: () => true,
   active: (j) => j.status === 'analyzing' || j.status === 'cutting' || j.status === 'uploading',
   scheduled: (j) => j.status === 'scheduled',
   done: (j) => j.status === 'done',
+  failed: (j) => j.status === 'failed',
 }
 
 export function Queue() {
@@ -48,7 +49,8 @@ export function Queue() {
         cell: ({ row: { original: j } }) => (
           <div className="flex w-36 flex-col gap-1.5">
             <StatusBadge status={j.status} className="self-start" />
-            {match.active(j) && <Progress value={j.progress} className="h-1" />}
+            {match.active(j) && <Progress value={j.progress} className="h-1" aria-label={`${Math.round(j.progress)}%`} />}
+            {j.error && <span className="max-w-36 truncate text-[11px] text-destructive" title={j.error}>{j.error}</span>}
           </div>
         ),
       },
@@ -70,7 +72,14 @@ export function Queue() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              {j.status === 'scheduled' && (
+              {j.ytId && (
+                <DropdownMenuItem asChild>
+                  <a href={`https://studio.youtube.com/video/${j.ytId}/edit`} target="_blank" rel="noreferrer">
+                    <ExternalLink /> YouTube Studio
+                  </a>
+                </DropdownMenuItem>
+              )}
+              {j.status === 'scheduled' && !j.real && (
                 <DropdownMenuItem
                   onClick={() => {
                     dispatch({ type: 'publishNow', id: j.id })
@@ -92,7 +101,7 @@ export function Queue() {
     [state.channels],
   )
 
-  const table = useReactTable({ data: rows, columns, getCoreRowModel: getCoreRowModel(), getRowId: (r) => r.id })
+  const table = useReactTable({ data: rows, columns, getCoreRowModel: getCoreRowModel(), getRowId: (r) => r.id, autoResetAll: false })
   const count = (k: Filter) => state.jobs.filter(match[k]).length
 
   return (
@@ -107,8 +116,11 @@ export function Queue() {
               ['active', 'Jarayonda'],
               ['scheduled', 'Rejada'],
               ['done', 'Joylandi'],
+              ['failed', 'Xato'],
             ] as const
-          ).map(([k, l]) => (
+          )
+            .filter(([k]) => k !== 'failed' || count('failed') > 0)
+            .map(([k, l]) => (
             <TabsTrigger key={k} value={k}>
               {l} <span className="ml-1 font-mono text-[11px] text-muted-foreground">{count(k)}</span>
             </TabsTrigger>

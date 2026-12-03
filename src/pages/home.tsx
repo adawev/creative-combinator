@@ -9,28 +9,20 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Timeline } from '@/components/timeline'
 import { ClipCard, PageHeader, StatusBadge, Thumb } from '@/components/bits'
 import { compact, dayMonth, tc, when } from '@/lib/format'
-import { rng, useStore } from '@/lib/store'
+import { useStore } from '@/lib/store'
+import { useLibrary } from '@/lib/use-library'
+import { sumDays } from '@/lib/library'
+import { money } from '@/lib/money'
 
-const chartConfig = { views: { label: "Ko'rishlar", color: 'var(--foreground)' } } satisfies ChartConfig
-
-function useViews(days: number) {
-  return useMemo(() => {
-    const r = rng(42)
-    const out: { date: string; views: number }[] = []
-    let v = 3800
-    for (let i = 89; i >= 0; i--) {
-      v = Math.max(1200, v + (r() - 0.42) * 900)
-      const spike = r() > 0.9 ? 800 + r() * 1800 : 0
-      out.push({ date: dayMonth(new Date(Date.now() - i * 864e5)), views: Math.round(v + spike) })
-    }
-    return out.slice(-days)
-  }, [days])
-}
+const chartConfig = { views: { label: "Ko'rishlar", color: 'var(--chart-1)' } } satisfies ChartConfig
 
 export function Home() {
   const { state } = useStore()
   const [range, setRange] = useState('30')
-  const data = useViews(Number(range))
+  const lib = useLibrary('all')
+  const data = useMemo(() => lib.daily.slice(-Number(range)).map((d) => ({ date: dayMonth(new Date(d.date)), views: d.views })), [lib.daily, range])
+  const s30 = sumDays(lib.daily.slice(-30))
+  const { currency, rate } = state.settings
 
   const live = state.jobs.find((j) => j.kind === 'shorts' && (j.status === 'analyzing' || j.status === 'cutting'))
   const next = state.jobs
@@ -43,10 +35,10 @@ export function Home() {
     .slice(0, 6)
 
   const kpis = [
-    { label: "Ko'rishlar · 30 kun", value: compact(state.channels.reduce((s, c) => s + c.views30, 0)) },
+    { label: "Ko'rishlar · 30 kun", value: compact(s30.views) },
+    { label: 'Daromad · 30 kun', value: money(s30.revenue, currency, rate, { compact: true }) },
     { label: 'Obunachilar', value: compact(state.channels.reduce((s, c) => s + c.subs, 0)) },
-    { label: 'Joylandi', value: state.jobs.filter((j) => j.status === 'done').reduce((s, j) => s + (j.clips?.length ?? 1), 0) },
-    { label: 'Navbatda', value: state.jobs.filter((j) => j.status !== 'done').length },
+    { label: 'Navbatda', value: state.jobs.filter((j) => j.status !== 'done' && j.status !== 'failed').length },
   ]
 
   return (
@@ -97,7 +89,7 @@ export function Home() {
           {kpis.map((k, i) => (
             <div key={k.label} className={`p-5 ${i % 2 ? 'border-l' : ''} ${i > 1 ? 'border-t md:border-t-0' : ''} ${i === 2 ? 'md:border-l' : ''}`}>
               <p className="text-xs text-muted-foreground">{k.label}</p>
-              <p className="mt-2 font-heading text-3xl font-semibold tabular">{k.value}</p>
+              <p className="mt-2 truncate font-heading text-2xl font-semibold tabular md:text-3xl">{k.value}</p>
             </div>
           ))}
         </div>
@@ -106,7 +98,11 @@ export function Home() {
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle>Ko'rishlar</CardTitle>
+            <CardTitle>
+              <Link to="/studio/statistika" className="underline-offset-4 hover:underline">
+                Ko'rishlar
+              </Link>
+            </CardTitle>
             <CardAction>
               <ToggleGroup type="single" variant="outline" size="sm" value={range} onValueChange={(v) => v && setRange(v)}>
                 <ToggleGroupItem value="7">7 kun</ToggleGroupItem>

@@ -7,12 +7,17 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
+import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
 import { PageHeader } from '@/components/bits'
-import { PublishSettings, defaultPublish, slotAt, type Publish } from '@/components/publish-settings'
-import { uid, useStore } from '@/lib/store'
+import { PublishSettings, defaultPublish, slotAt, startInPast, type Publish } from '@/components/publish-settings'
+import { uid, useStore, type Job } from '@/lib/store'
+import { uploadVideo } from '@/lib/youtube'
 import { grabFrames } from '@/lib/frames'
 import { tc, when } from '@/lib/format'
 import { cn } from '@/lib/utils'
+
+const fileSize = (b: number) => (b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(1)} GB` : `${(b / 1024 ** 2).toFixed(b < 10 * 1024 ** 2 ? 1 : 0)} MB`)
 
 type Item = { id: string; title: string; size: number; duration?: number; thumb?: string; file: File }
 
@@ -21,6 +26,9 @@ export function Upload() {
   const navigate = useNavigate()
   const [items, setItems] = useState<Item[]>([])
   const [pub, setPub] = useState<Publish>(() => defaultPublish(state.channels[0]?.id))
+  const [desc, setDesc] = useState('')
+  const [kids, setKids] = useState(false)
+  const channel = state.channels.find((c) => c.id === pub.channelId)
 
   const add = (files: File[]) => {
     const fresh = files.map((f) => ({ id: uid(), title: f.name.replace(/\.[^.]+$/, ''), size: f.size, file: f }))
@@ -42,29 +50,58 @@ export function Upload() {
     if (!pub.channelId && state.channels[0]) setPub((p) => ({ ...p, channelId: state.channels[0].id }))
   }, [state.channels, pub.channelId])
 
+  // Haqiqiy kanal: fayl YouTube'ga to'g'ridan yuklanadi (resumable). Jadval — YouTube'ning publishAt'i orqali.
+  const realUpload = (job: Job, it: Item, at?: string) => {
+    if (!channel?.ytId) return
+    const ytChannel = channel.ytId
+    let last = 0
+    uploadVideo(
+      ytChannel,
+      it.file,
+      { title: job.title, description: desc, privacy: job.visibility, publishAt: at, madeForKids: kids },
+      (p) => {
+        if (p - last >= 2 || p === 100) {
+          last = p
+          dispatch({ type: 'patchJob', id: job.id, patch: { progress: p } })
+        }
+      },
+    )
+      .then((ytId) => {
+        dispatch({ type: 'addPlatformId', ytId })
+        dispatch({ type: 'patchJob', id: job.id, patch: { status: at ? 'scheduled' : 'done', progress: 100, ytId, views: 0, createdAt: new Date().toISOString() } })
+        toast.success(`Yuklandi: ${job.title}`)
+      })
+      .catch((e: Error) => {
+        dispatch({ type: 'patchJob', id: job.id, patch: { status: 'failed', error: e.message } })
+        toast.error(`${job.title}: ${e.message}`)
+      })
+  }
+
   const submit = () => {
     if (!items.length || !pub.channelId) return
-    dispatch({
-      type: 'addJobs',
-      jobs: items.map((it, i) => {
-        const at = slotAt(pub, i)
-        return {
-          id: uid(),
-          kind: 'upload' as const,
-          title: it.title || 'Nomsiz video',
-          channelId: pub.channelId,
-          status: at ? ('scheduled' as const) : ('uploading' as const),
-          progress: 0,
-          visibility: pub.visibility,
-          duration: it.duration ?? 0,
-          thumb: it.thumb,
-          at,
-          createdAt: new Date().toISOString(),
-        }
-      }),
+    const real = !!channel?.real
+    const jobs = items.map((it, i) => {
+      const at = slotAt(pub, i)
+      const job: Job = {
+        id: uid(),
+        kind: 'upload',
+        title: it.title.trim() || 'Nomsiz video',
+        channelId: pub.channelId,
+        status: real ? 'uploading' : at ? 'scheduled' : 'uploading',
+        progress: 0,
+        visibility: pub.visibility,
+        duration: it.duration ?? 0,
+        thumb: it.thumb,
+        at,
+        createdAt: new Date().toISOString(),
+        real,
+      }
+      return { job, it, at }
     })
+    dispatch({ type: 'addJobs', jobs: jobs.map((j) => j.job) })
+    if (real) jobs.forEach(({ job, it, at }) => realUpload(job, it, at))
     toast.success(pub.when === 'later' ? `${items.length} ta video jadvalga qo'shildi` : `${items.length} ta video joylanmoqda`)
-    navigate(pub.when === 'later' ? '/jadval' : '/navbat')
+    navigate(real || pub.when !== 'later' ? '/navbat' : '/jadval')
   }
 
   return (
@@ -79,7 +116,7 @@ export function Upload() {
           <input {...getInputProps()} />
           {items.length === 0 ? (
             <div className="flex min-h-80 flex-col items-center justify-center gap-5 p-8 text-center">
-              <div className="flex size-14 items-center justify-center rounded-full bg-foreground text-background">
+              <div className="flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground">
                 <UploadIcon className="size-6" />
               </div>
               <div>
@@ -97,7 +134,7 @@ export function Upload() {
                     <li key={it.id} className="flex items-center gap-3 p-3">
                       <span className="w-5 text-center font-mono text-xs text-muted-foreground">{i + 1}</span>
                       <div className="grain relative aspect-video w-24 shrink-0 overflow-hidden rounded-md border bg-muted">
-                        {it.thumb && <img src={it.thumb} alt="" className="absolute inset-0 size-full object-cover grayscale" />}
+                        {it.thumb && <img src={it.thumb} alt="" className="absolute inset-0 size-full object-cover" />}
                         {it.duration !== undefined && (
                           <span className="absolute right-1 bottom-1 rounded-sm bg-black/75 px-1 font-mono text-[10px] text-white">{tc(it.duration)}</span>
                         )}
@@ -109,7 +146,7 @@ export function Upload() {
                           className="h-8 border-transparent px-2 shadow-none hover:border-input focus-visible:border-input"
                         />
                         <p className="px-2 font-mono text-[11px] text-muted-foreground">
-                          {(it.size / 1024 / 1024).toFixed(0)} MB · {at ? when(at) : 'hozir'}
+                          {fileSize(it.size)} · {at ? when(at) : 'hozir'}
                         </p>
                       </div>
                       <Button variant="ghost" size="icon" aria-label="Olib tashlash" onClick={() => setItems((s) => s.filter((x) => x.id !== it.id))}>
@@ -137,8 +174,30 @@ export function Upload() {
           </CardHeader>
           <CardContent className="space-y-5">
             <PublishSettings value={pub} onChange={setPub} count={items.length} />
+            <div className="space-y-1.5">
+              <Label htmlFor="desc" className="text-muted-foreground">
+                Tavsif
+              </Label>
+              <textarea
+                id="desc"
+                value={desc}
+                onChange={(e) => setDesc(e.target.value)}
+                rows={3}
+                maxLength={5000}
+                className="w-full resize-y rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                placeholder="#shorts #uzbekistan"
+              />
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <Label htmlFor="kids" className="text-muted-foreground">
+                Bolalar uchun
+              </Label>
+              <Switch id="kids" checked={kids} onCheckedChange={setKids} />
+            </div>
+            {items.length > 100 && <p className="text-xs text-destructive">YouTube API standart kvotasi — kuniga 100 ta yuklash</p>}
+            {channel && !channel.real && <p className="font-mono text-[11px] text-muted-foreground">Demo kanal — fayl YouTube'ga yuborilmaydi</p>}
             <Separator />
-            <Button className="w-full" size="lg" disabled={!items.length || !pub.channelId} onClick={submit}>
+            <Button className="w-full" size="lg" disabled={!items.length || !pub.channelId || startInPast(pub)} onClick={submit}>
               {pub.when === 'later' ? 'Jadvalga qo‘shish' : 'YouTube’ga joylash'}
             </Button>
           </CardContent>

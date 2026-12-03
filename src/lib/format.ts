@@ -6,6 +6,7 @@ export const statusLabel: Record<JobStatus, string> = {
   uploading: 'Joylanmoqda',
   scheduled: 'Rejada',
   done: 'Joylandi',
+  failed: 'Xato',
 }
 
 export const visibilityLabel: Record<Visibility, string> = {
@@ -33,7 +34,16 @@ export function when(isoStr: string) {
   const today = new Date()
   const tomorrow = new Date(Date.now() + 864e5)
   const same = (a: Date, b: Date) => a.toDateString() === b.toDateString()
-  const day = same(d, today) ? 'Bugun' : same(d, tomorrow) ? 'Ertaga' : dayMonth(d)
+  const yesterday = new Date(Date.now() - 864e5)
+  const day = same(d, today)
+    ? 'Bugun'
+    : same(d, tomorrow)
+      ? 'Ertaga'
+      : same(d, yesterday)
+        ? 'Kecha'
+        : d.getFullYear() !== today.getFullYear()
+          ? `${dayMonth(d)} ${d.getFullYear()}`
+          : dayMonth(d)
   return `${day}, ${hhmm(d)}`
 }
 

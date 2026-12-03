@@ -70,7 +70,7 @@ export function Schedule() {
                   <span
                     className={cn(
                       'flex size-7 items-center justify-center rounded-full font-heading text-sm font-semibold',
-                      isToday && 'bg-foreground text-background',
+                      isToday && 'bg-primary text-primary-foreground',
                     )}
                   >
                     {d.getDate()}
@@ -84,7 +84,7 @@ export function Schedule() {
                         key={e.id}
                         className={cn(
                           'rounded-md border px-2 py-1.5 text-xs',
-                          e.done ? 'border-foreground bg-foreground text-background' : 'border-dashed border-foreground/40 bg-background',
+                          e.done ? 'border-success/40 bg-success/15 text-success' : 'border-dashed border-primary/50 bg-primary/5 text-primary bg-background',
                         )}
                       >
                         <div className="flex items-center gap-1 font-mono text-[10px] opacity-70">
@@ -107,7 +107,7 @@ export function Schedule() {
           <span className="size-3 rounded-sm border border-dashed border-foreground/50" /> Rejada
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="size-3 rounded-sm bg-foreground" /> Joylandi
+          <span className="size-3 rounded-sm bg-success" /> Joylandi
         </span>
       </div>
     </div>

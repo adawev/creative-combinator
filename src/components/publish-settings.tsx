@@ -21,6 +21,9 @@ export function defaultPublish(channelId = ''): Publish {
   return { channelId, visibility: 'public', when: 'now', start: toLocalInput(d), every: '1', subtitles: true }
 }
 
+// Jadval vaqti o'tib ketgan bo'lsa — YouTube publishAt'ni rad etadi.
+export const startInPast = (p: Publish) => p.when === 'later' && new Date(p.start).getTime() < Date.now() + 5 * 60_000
+
 // Har n-chi ish uchun joylash vaqti.
 export const slotAt = (p: Publish, i: number) =>
   p.when === 'later' ? new Date(new Date(p.start).getTime() + i * Number(p.every) * 864e5).toISOString() : undefined
@@ -79,8 +82,17 @@ export function PublishSettings({ value, onChange, count, subtitles }: { value: 
       {value.when === 'later' && (
         <>
           <Row label="Boshlanish">
-            <Input type="datetime-local" value={value.start} onChange={(e) => set('start', e.target.value)} className="w-52 font-mono text-xs" />
+            <Input
+              type="datetime-local"
+              value={value.start}
+              min={toLocalInput(new Date())}
+              onChange={(e) => set('start', e.target.value)}
+              aria-invalid={startInPast(value)}
+              aria-label="Boshlanish vaqti"
+              className="w-52 font-mono text-xs"
+            />
           </Row>
+          {startInPast(value) && <p className="text-right text-xs text-destructive">Vaqt kamida 5 daqiqa keyin bo'lsin</p>}
           {count > 1 && (
             <Row label="Oraliq">
               <ToggleGroup type="single" variant="outline" size="sm" value={value.every} onValueChange={(v) => v && set('every', v as Publish['every'])}>

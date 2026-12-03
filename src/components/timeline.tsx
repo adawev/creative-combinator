@@ -39,7 +39,7 @@ export function Timeline({ duration, clips, selected, onToggle, playhead, scanni
                 title={`${tc(c.start)} – ${tc(c.end)}`}
                 className={cn(
                   'absolute inset-y-1.5 origin-bottom rounded-[3px] border transition-colors disabled:cursor-default',
-                  on ? 'border-foreground bg-foreground' : 'border-foreground/60 bg-background',
+                  on ? 'border-primary bg-primary' : 'border-primary/60 bg-background',
                 )}
                 style={{ left: `${left}%`, width: `${width}%` }}
               />
@@ -54,7 +54,7 @@ export function Timeline({ duration, clips, selected, onToggle, playhead, scanni
           />
         )}
         {playhead !== undefined && (
-          <div className="absolute inset-y-0 w-px bg-foreground transition-[left] duration-700" style={{ left: `${playhead * 100}%` }}>
+          <div className="absolute inset-y-0 w-px bg-chart-2 transition-[left] duration-700" style={{ left: `${playhead * 100}%` }}>
             <div className="-ml-[4px] h-0 w-0 border-x-[4.5px] border-t-[6px] border-x-transparent border-t-foreground" />
           </div>
         )}

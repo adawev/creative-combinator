@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router'
-import { CalendarDays, ChevronsUpDown, LayoutGrid, ListVideo, Moon, RotateCcw, Scissors, Sun, Upload, Tv } from 'lucide-react'
+import { BarChart3, CalendarDays, Captions, ChevronsUpDown, Clapperboard, Gauge, Grid3x3, LayoutGrid, ListVideo, MessageSquare, Moon, RotateCcw, Scissors, Settings, Sun, Upload, Tv, Wallet } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import {
   Sidebar,
@@ -16,11 +16,12 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { useStore } from '@/lib/store'
+import { setSnapshot, getSnapshots, useStore } from '@/lib/store'
+import { mode } from '@/lib/youtube'
 
 export function Mark({ className = 'size-8' }: { className?: string }) {
   return (
-    <div className={`flex shrink-0 items-center justify-center rounded-md bg-foreground text-background ${className}`}>
+    <div className={`flex shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground ${className}`}>
       <svg viewBox="0 0 24 24" className="size-[58%]" fill="none" stroke="currentColor" strokeWidth="2.2">
         <path d="M14 6.5A6 6 0 1 0 14 17.5" strokeLinecap="round" />
         <path d="M21 6.5A6 6 0 1 0 21 17.5" strokeLinecap="round" opacity=".45" />
@@ -39,17 +40,27 @@ const manage = [
   { to: '/jadval', label: 'Jadval', icon: CalendarDays },
   { to: '/kanallar', label: 'Kanallar', icon: Tv },
 ]
+// YouTube Studio'dagi bo'limlar bilan mos keladiganlari — bitta "Studio" guruhida.
+const studio = [
+  { to: '/studio', label: 'Panel', icon: Gauge },
+  { to: '/studio/kontent', label: 'Kontent', icon: Clapperboard, match: '/studio/video' },
+  { to: '/studio/statistika', label: 'Statistika', icon: BarChart3 },
+  { to: '/studio/izohlar', label: 'Izohlar', icon: MessageSquare },
+  { to: '/studio/subtitrlar', label: 'Subtitrlar', icon: Captions },
+  { to: '/studio/daromad', label: 'Daromad', icon: Wallet },
+]
+const insight = [{ to: '/devor', label: 'Video devor', icon: Grid3x3 }]
 
 export function AppSidebar() {
   const { pathname } = useLocation()
   const { state, dispatch } = useStore()
   const { theme, setTheme } = useTheme()
   const { setOpenMobile } = useSidebar()
-  const active = state.jobs.filter((j) => j.status !== 'done' && j.status !== 'scheduled').length
+  const active = state.jobs.filter((j) => j.status === 'analyzing' || j.status === 'cutting' || j.status === 'uploading').length
 
-  const item = (n: { to: string; label: string; icon: typeof Scissors; badge?: 'active' }) => (
+  const item = (n: { to: string; label: string; icon: typeof Scissors; badge?: 'active'; match?: string }) => (
     <SidebarMenuItem key={n.to}>
-      <SidebarMenuButton asChild isActive={pathname === n.to} tooltip={n.label}>
+      <SidebarMenuButton asChild isActive={pathname === n.to || (!!n.match && pathname.startsWith(n.match))} tooltip={n.label}>
         <NavLink to={n.to} onClick={() => setOpenMobile(false)}>
           <n.icon />
           <span>{n.label}</span>
@@ -86,6 +97,14 @@ export function AppSidebar() {
           <SidebarGroupLabel>Boshqaruv</SidebarGroupLabel>
           <SidebarMenu>{manage.map(item)}</SidebarMenu>
         </SidebarGroup>
+        <SidebarGroup>
+          <SidebarGroupLabel>Studio</SidebarGroupLabel>
+          <SidebarMenu>{studio.map(item)}</SidebarMenu>
+        </SidebarGroup>
+        <SidebarGroup>
+          <SidebarGroupLabel>Tahlil</SidebarGroupLabel>
+          <SidebarMenu>{insight.map(item)}</SidebarMenu>
+        </SidebarGroup>
       </SidebarContent>
 
       <SidebarFooter>
@@ -97,7 +116,7 @@ export function AppSidebar() {
                   <div className="flex size-8 items-center justify-center rounded-full border font-mono text-xs">CC</div>
                   <div className="grid flex-1 leading-tight">
                     <span className="text-sm font-medium">Creative jamoa</span>
-                    <span className="text-xs text-muted-foreground">Jilo AI</span>
+                    <span className="text-xs text-muted-foreground">Jilo AI · {mode === 'demo' ? 'demo' : 'YouTube'}</span>
                   </div>
                   <ChevronsUpDown className="ml-auto size-4" />
                 </SidebarMenuButton>
@@ -108,8 +127,19 @@ export function AppSidebar() {
                   {theme === 'dark' ? <Sun /> : <Moon />}
                   {theme === 'dark' ? "Yorug' rejim" : "Qorong'i rejim"}
                 </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <NavLink to="/sozlamalar" onClick={() => setOpenMobile(false)}>
+                    <Settings />
+                    Sozlamalar
+                  </NavLink>
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => dispatch({ type: 'reset' })}>
+                <DropdownMenuItem
+                  onClick={() => {
+                    Object.keys(getSnapshots()).forEach((id) => setSnapshot(id, null))
+                    dispatch({ type: 'reset' })
+                  }}
+                >
                   <RotateCcw />
                   Demo'ni tiklash
                 </DropdownMenuItem>

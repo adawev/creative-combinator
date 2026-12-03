@@ -2,26 +2,63 @@ import { Check, Film, Scissors } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { statusLabel, tc } from '@/lib/format'
 import type { Clip, Job, JobStatus } from '@/lib/store'
+import { seedOf, type Video } from '@/lib/library'
 
-// Rasm yo'q bo'lsa: kadr o'rniga oq-qora sxematik "kadr" (odam + subtitr).
+// Rasm yo'q bo'lsa: kadr o'rniga oq-qora sxematik "kadr". Urug'ga qarab 5 xil sahna — devor bir xil ko'rinmasin.
 export function FrameArt({ seed, vertical }: { seed: number; vertical?: boolean }) {
   const w = vertical ? 90 : 160
   const h = vertical ? 160 : 90
+  const variant = vertical ? (seed * 7) % 5 : 0
+  const tone = 10 + ((seed * 13) % 5) * 7 // fon to'qligi, %
+  // Devor rangli bo'lsin: har kadrga palitradan bitta rang (urug'ga qarab)
+  const hue = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)', 'var(--primary)'][(seed * 5) % 6]
+  const id = `g${seed}${vertical ? 'v' : 'h'}${variant}`
+  const ink = 'color-mix(in oklch, var(--foreground) 55%, transparent)'
   const x = (vertical ? 45 : 60 + (seed % 3) * 20) + ((seed * 7) % 9) - 4
   const r = vertical ? 17 + (seed % 3) * 2 : 13
   const cy = vertical ? 62 : 38
+  const person = (px: number, pr: number, pcy: number) => (
+    <>
+      <circle cx={px} cy={pcy} r={pr} fill={ink} />
+      <path d={`M${px - pr * 2.3} ${h} Q${px - pr * 2} ${pcy + pr * 1.5} ${px} ${pcy + pr * 1.4} Q${px + pr * 2} ${pcy + pr * 1.5} ${px + pr * 2.3} ${h} Z`} fill={ink} />
+    </>
+  )
   return (
     <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full" aria-hidden>
       <defs>
-        <linearGradient id={`g${seed}${vertical ? 'v' : 'h'}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="var(--muted)" />
-          <stop offset="1" stopColor="color-mix(in oklch, var(--foreground) 22%, var(--muted))" />
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={`color-mix(in oklch, ${hue} 18%, var(--muted))`} />
+          <stop offset="1" stopColor={`color-mix(in oklch, ${hue} ${tone + 38}%, var(--muted))`} />
         </linearGradient>
       </defs>
-      <rect width={w} height={h} fill={`url(#g${seed}${vertical ? 'v' : 'h'})`} />
-      <circle cx={x} cy={cy} r={r} fill="color-mix(in oklch, var(--foreground) 55%, transparent)" />
-      <path d={`M${x - r * 2.3} ${h} Q${x - r * 2} ${cy + r * 1.5} ${x} ${cy + r * 1.4} Q${x + r * 2} ${cy + r * 1.5} ${x + r * 2.3} ${h} Z`} fill="color-mix(in oklch, var(--foreground) 55%, transparent)" />
-      {vertical && (
+      <rect width={w} height={h} fill={`url(#${id})`} />
+      {variant === 0 && person(x, r, cy)}
+      {variant === 1 && (
+        <>
+          {person(26, 12, 70)}
+          {person(66, 13, 64)}
+        </>
+      )}
+      {variant === 2 && (
+        <g fill={ink}>
+          <rect x="12" y="38" width="66" height="10" rx="2" />
+          <rect x="12" y="52" width={44 + (seed % 4) * 5} height="10" rx="2" />
+          <rect x="12" y="66" width="30" height="10" rx="2" />
+        </g>
+      )}
+      {variant === 3 && (
+        <>
+          <circle cx={30 + (seed % 30)} cy="48" r="12" fill="var(--background)" opacity=".85" />
+          <path d={`M0 ${100 + (seed % 10)} L30 82 L52 98 L74 76 L90 92 L90 160 L0 160 Z`} fill={ink} />
+        </>
+      )}
+      {variant === 4 && (
+        <>
+          <circle cx="45" cy="70" r="34" fill={ink} />
+          <rect x="20" y="114" width="50" height="46" rx="20" fill={ink} />
+        </>
+      )}
+      {vertical && variant !== 2 && (
         <g>
           <rect x="14" y="104" width="62" height="9" rx="2" fill="white" />
           <rect x="22" y="115" width="46" height="9" rx="2" fill="white" />
@@ -39,9 +76,10 @@ export function StatusBadge({ status, className }: { status: JobStatus; classNam
     <span
       className={cn(
         'inline-flex h-5 items-center gap-1 rounded-full border px-2 text-[11px] font-medium whitespace-nowrap',
-        status === 'done' && 'border-foreground bg-foreground text-background',
-        status === 'scheduled' && 'border-dashed border-foreground/50',
-        active && 'stripes-move border-foreground/30',
+        status === 'done' && 'border-success/40 bg-success/12 text-success',
+        status === 'scheduled' && 'border-dashed border-warning/60 bg-warning/10 text-warning',
+        status === 'failed' && 'border-destructive/40 bg-destructive/10 text-destructive',
+        active && 'stripes-move border-info/40 text-info',
         className,
       )}
     >
@@ -57,7 +95,7 @@ export function Thumb({ job, className }: { job: Job; className?: string }) {
   return (
     <div className={cn('grain relative flex aspect-video shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted', className)}>
       {src ? (
-        <img src={src} alt="" className="absolute inset-0 size-full object-cover grayscale" />
+        <img src={src} alt="" className="absolute inset-0 size-full object-cover" />
       ) : (
         <>
           <FrameArt seed={[...job.id].reduce((a, c) => a + c.charCodeAt(0), 0)} />
@@ -94,7 +132,7 @@ export function ClipCard({
       )}
     >
       {clip.thumb ? (
-        <img src={clip.thumb} alt="" className="absolute inset-0 size-full object-cover grayscale" />
+        <img src={clip.thumb} alt="" className="absolute inset-0 size-full object-cover" />
       ) : (
         <FrameArt seed={index + clip.start} vertical />
       )}
@@ -124,6 +162,19 @@ export function PageHeader({ title, children }: { title: string; children?: Reac
     <div className="flex flex-wrap items-end justify-between gap-3">
       <h1 className="text-3xl font-semibold md:text-[2.5rem] md:leading-none">{title}</h1>
       {children && <div className="flex items-center gap-2">{children}</div>}
+    </div>
+  )
+}
+
+// Kutubxona videosi uchun kichik rasm: haqiqiy URL bo'lsa — rasm, bo'lmasa sxematik kadr.
+export function VideoThumb({ video, className, vertical }: { video: Video; className?: string; vertical?: boolean }) {
+  return (
+    <div className={cn('grain relative shrink-0 overflow-hidden rounded-md border bg-muted', vertical ? 'aspect-[9/16]' : 'aspect-video', className)}>
+      {video.thumb ? (
+        <img src={video.thumb} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
+      ) : (
+        <FrameArt seed={seedOf(video.id) % 997} vertical={vertical} />
+      )}
     </div>
   )
 }
