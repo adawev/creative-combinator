@@ -39,6 +39,13 @@ class Settings:
     upload_dir: str = os.getenv("UPLOAD_DIR", "./data/uploads")
     ffmpeg: str = os.getenv("FFMPEG", "ffmpeg")
     sync_every_hours: float = float(os.getenv("SYNC_EVERY_HOURS", "6"))
+    # AI montaj (Claude Code CLI)
+    claude_bin: str = os.getenv("CLAUDE_BIN", "claude")
+    claude_model: str = os.getenv("CLAUDE_MODEL", "")  # bo'sh — CLI standarti
+    montage_max_turns: int = int(os.getenv("MONTAGE_MAX_TURNS", "40"))
+    montage_timeout_min: float = float(os.getenv("MONTAGE_TIMEOUT_MIN", "45"))
+    montage_workers: int = int(os.getenv("MONTAGE_WORKERS", "1"))
+    max_media_gb: float = float(os.getenv("MAX_MEDIA_GB", "20"))
 
 
 settings = Settings()

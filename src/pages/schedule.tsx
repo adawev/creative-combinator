@@ -46,7 +46,7 @@ export function Schedule() {
   return (
     <div className="space-y-6">
       <PageHeader title="Jadval">
-        <span className="mr-2 font-mono text-xs text-muted-foreground">{label}</span>
+        <span className="mr-2 tabular-nums text-xs text-muted-foreground">{label}</span>
         <Button variant="outline" size="icon" aria-label="Oldingi hafta" onClick={() => setOffset((o) => o - 1)}>
           <ChevronLeft />
         </Button>
@@ -84,10 +84,10 @@ export function Schedule() {
                         key={e.id}
                         className={cn(
                           'rounded-md border px-2 py-1.5 text-xs',
-                          e.done ? 'border-success/40 bg-success/15 text-success' : 'border-dashed border-primary/50 bg-primary/5 text-primary bg-background',
+                          e.done ? 'border-success/40 bg-success/10 text-success-ink' : 'border-dashed border-primary/50 bg-primary/5 text-primary bg-background',
                         )}
                       >
-                        <div className="flex items-center gap-1 font-mono text-[10px] opacity-70">
+                        <div className="flex items-center gap-1 tabular-nums text-[11px]">
                           <Icon className="size-3" />
                           {hhmm(e.at)}
                         </div>

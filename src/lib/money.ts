@@ -37,11 +37,11 @@ export function money(usd: number, cur: Currency, rate: number, opts: { compact?
   if (cur === 'UZS') {
     const v = usd * rate
     if (opts.compact) {
-      if (v >= 1e9) return `${(v / 1e9).toFixed(1).replace('.0', '')} mlrd so'm`
-      if (v >= 1e6) return `${(v / 1e6).toFixed(1).replace('.0', '')} mln so'm`
-      if (v >= 1e3) return `${(v / 1e3).toFixed(0)} ming so'm`
+      if (v >= 1e9) return `${(v / 1e9).toFixed(1).replace('.0', '')} mlrd so‘m`
+      if (v >= 1e6) return `${(v / 1e6).toFixed(1).replace('.0', '')} mln so‘m`
+      if (v >= 1e3) return `${(v / 1e3).toFixed(0)} ming so‘m`
     }
-    return `${Math.round(v).toLocaleString('ru-RU').replace(/,/g, ' ')} so'm`
+    return `${Math.round(v).toLocaleString('ru-RU').replace(/,/g, ' ')} so‘m`
   }
   if (opts.compact && usd >= 10_000) return `$${(usd / 1000).toFixed(1).replace('.0', '')}K`
   return `$${usd.toLocaleString('en-US', { minimumFractionDigits: usd < 100 ? 2 : 0, maximumFractionDigits: usd < 100 ? 2 : 0 })}`
@@ -83,6 +83,6 @@ export async function fetchCbuRate(): Promise<number | null> {
 
 // YouTube hisoblash o'zgarishlari — grafikdagi belgilar.
 export const VIEW_COUNT_CHANGES = [
-  { date: '2026-08-24', label: "Ko'rish 1-kadrdan" },
+  { date: '2026-08-24', label: "Ko‘rish 1-kadrdan" },
   { date: '2026-11-16', label: 'TV co-view' },
 ]

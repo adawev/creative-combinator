@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { useDropzone } from 'react-dropzone'
 import { motion } from 'motion/react'
 import { toast } from 'sonner'
@@ -15,6 +15,7 @@ import { detectClips, uid, useStore, type Clip } from '@/lib/store'
 import { grabFrames } from '@/lib/frames'
 import { tc } from '@/lib/format'
 import { API_URL, mode } from '@/lib/youtube'
+import { defaultsKey, fillTemplate } from '@/lib/studio'
 import { cn } from '@/lib/utils'
 
 type Source = { title: string; duration: number; file?: File; ytId?: string }
@@ -44,6 +45,20 @@ export function Shorts() {
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [link, setLink] = useState('')
   const [pub, setPub] = useState<Publish>(() => defaultPublish(state.channels[0]?.id))
+  // Kanal andozasi (Studio → Andozalar): ko'rinish — kanal tanlanganda; tavsif/teglar/kategoriya/til — yuklashda
+  const pubChannel = state.channels.find((c) => c.id === pub.channelId)
+  const defaults = pubChannel ? state.uploadDefaults[defaultsKey(pubChannel)] : undefined
+  const applied = useRef<Publish['visibility'] | undefined>(undefined)
+  useEffect(() => {
+    // andoza qo'ygan ko'rinish foydalanuvchi tegmagan bo'lsa, andozasiz kanalda standartga qaytadi
+    const was = applied.current
+    applied.current = defaults?.privacy
+    setPub((p) => {
+      if (defaults) return { ...p, visibility: defaults.privacy }
+      return was !== undefined && p.visibility === was ? { ...p, visibility: defaultPublish().visibility } : p
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pub.channelId])
 
   const start = async (src: Source) => {
     setSource(src)
@@ -139,6 +154,13 @@ export function Shorts() {
           subtitles: pub.subtitles,
           start: slotAt(pub, 0) ?? null,
           everyDays: pub.when === 'later' ? Number(pub.every) : 0,
+          ...(defaults && {
+            description: defaults.description ? fillTemplate(defaults.description, { fayl: source.title, kanal: channel.name, sarlavha: source.title }) : '',
+            tags: defaults.tags,
+            categoryId: defaults.categoryId,
+            language: defaults.language,
+            madeForKids: defaults.madeForKids === true,
+          }),
         }),
       )
       const x = new XMLHttpRequest()
@@ -155,7 +177,7 @@ export function Shorts() {
       x.onerror = () => dispatch({ type: 'patchJob', id, patch: { status: 'failed', error: 'Tarmoq xatosi' } })
       x.send(fd)
     }
-    toast.success(`${chosen.length} ta shorts navbatga qo'shildi`)
+    toast.success(`${chosen.length} ta shorts navbatga qo‘shildi`)
     navigate('/navbat')
   }
 
@@ -165,7 +187,7 @@ export function Shorts() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Uzun video → Shorts">
+      <PageHeader title="Shorts yasash">
         {phase !== 'pick' && (
           <Button variant="outline" size="sm" onClick={reset}>
             <X /> Boshqa video
@@ -189,7 +211,7 @@ export function Shorts() {
             </div>
             <div>
               <p className="font-heading text-2xl font-semibold">Videoni shu yerga tashlang</p>
-              <p className="mt-1 font-mono text-xs text-muted-foreground">MP4 · MOV · MKV</p>
+              <p className="mt-1 tabular-nums text-xs text-muted-foreground">MP4 · MOV · MKV</p>
             </div>
             <Button onClick={open}>Fayl tanlash</Button>
           </div>
@@ -236,7 +258,7 @@ export function Shorts() {
               <CardContent className="space-y-4 py-1">
                 <div className="flex items-center justify-between gap-4">
                   <p className="truncate font-medium">{source.title}</p>
-                  <span className="font-mono text-xs text-muted-foreground tabular">{tc(source.duration)}</span>
+                  <span className="tabular-nums text-xs text-muted-foreground">{tc(source.duration)}</span>
                 </div>
                 <Timeline duration={source.duration} clips={clips} selected={selected} onToggle={toggle} />
               </CardContent>
@@ -244,7 +266,7 @@ export function Shorts() {
 
             <div className="flex items-baseline justify-between">
               <h2 className="text-lg font-semibold">
-                Topilgan lahzalar <span className="font-mono text-sm font-normal text-muted-foreground">{clips.length}</span>
+                Topilgan lahzalar <span className="tabular-nums text-sm font-normal text-muted-foreground">{clips.length}</span>
               </h2>
               <div className="flex gap-1">
                 <Button variant="ghost" size="sm" onClick={() => setSelected(new Set(clips.map((c) => c.id)))}>
@@ -268,14 +290,22 @@ export function Shorts() {
             <CardHeader>
               <CardTitle className="flex items-baseline justify-between">
                 <span>Joylash</span>
-                <span className="font-mono text-sm font-normal text-muted-foreground tabular">{chosen.length} ta</span>
+                <span className="tabular-nums text-sm font-normal text-muted-foreground">{chosen.length} ta</span>
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-5">
               <PublishSettings value={pub} onChange={setPub} count={chosen.length} subtitles />
+              {defaults && (
+                <p className="text-xs text-muted-foreground">
+                  Tavsif va teglar — andozadan.{' '}
+                  <Link to="/studio/andozalar" className="underline underline-offset-4 hover:text-foreground">
+                    O‘zgartirish
+                  </Link>
+                </p>
+              )}
               <Separator />
               <Button className="w-full" size="lg" disabled={!chosen.length || !pub.channelId || startInPast(pub)} onClick={submit}>
-                YouTube'ga joylash
+                YouTube’ga joylash
               </Button>
             </CardContent>
           </Card>

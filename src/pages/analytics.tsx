@@ -86,7 +86,7 @@ export function Analytics() {
             <VideoThumb video={v} className="w-16" />
             <div className="min-w-0">
               <p className="max-w-72 truncate font-medium">{v.title}</p>
-              <p className="font-mono text-[11px] text-muted-foreground">
+              <p className="tabular-nums text-xs text-muted-foreground">
                 {v.kind === 'short' ? 'Shorts' : 'Video'} · {tc(v.duration)} · {dayMonth(new Date(v.publishedAt))}
               </p>
             </div>
@@ -98,19 +98,20 @@ export function Analytics() {
         header: 'Manba',
         accessorFn: (v) => v.source,
         cell: ({ row: { original: v } }) => (
-          <span className={cn('rounded-full border px-2 py-0.5 text-[11px] whitespace-nowrap', v.source === 'platform' ? 'border-chart-1/40 bg-chart-1/12 text-chart-1' : 'border-chart-2/40 bg-chart-2/10 text-chart-2')}>
+          <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs whitespace-nowrap text-foreground', v.source === 'platform' ? 'border-chart-1/40 bg-chart-1/10' : 'border-chart-2/40 bg-chart-2/10')}>
+            <span aria-hidden className={cn('size-1.5 rounded-full', v.source === 'platform' ? 'bg-chart-1' : 'bg-chart-2')} />
             {v.source === 'platform' ? 'Platforma' : 'Tashqi'}
           </span>
         ),
       },
-      { id: 'views', header: "Ko'rish", accessorFn: (v) => v.views, cell: ({ getValue }) => <span className="font-mono text-xs tabular">{compact(getValue<number>())}</span> },
-      { id: 'hours', header: 'Soat', accessorFn: (v) => v.watchHours, cell: ({ getValue }) => <span className="font-mono text-xs tabular">{compact(Math.round(getValue<number>()))}</span> },
-      { id: 'revenue', header: 'Daromad', accessorFn: (v) => v.revenue, cell: ({ getValue }) => <span className="font-mono text-xs tabular">{$(getValue<number>(), true)}</span> },
+      { id: 'views', header: "Ko‘rish", accessorFn: (v) => v.views, cell: ({ getValue }) => <span className="tabular-nums text-xs">{compact(getValue<number>())}</span> },
+      { id: 'hours', header: 'Soat', accessorFn: (v) => v.watchHours, cell: ({ getValue }) => <span className="tabular-nums text-xs">{compact(Math.round(getValue<number>()))}</span> },
+      { id: 'revenue', header: 'Daromad', accessorFn: (v) => v.revenue, cell: ({ getValue }) => <span className="tabular-nums text-xs">{$(getValue<number>(), true)}</span> },
       {
         id: 'rpm',
         header: 'RPM',
         accessorFn: (v) => (v.views ? (v.revenue / v.views) * 1000 : 0),
-        cell: ({ getValue }) => <span className="font-mono text-xs text-muted-foreground tabular">{$(getValue<number>())}</span>,
+        cell: ({ getValue }) => <span className="tabular-nums text-xs text-muted-foreground">{$(getValue<number>())}</span>,
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -123,7 +124,7 @@ export function Analytics() {
 
   const exportCsv = () =>
     downloadCsv(`statistika-${range}k.csv`, [
-      ['Video', 'Kanal', 'Turi', 'Manba', 'Sana', "Ko'rish", 'Soat', 'Daromad USD', 'YouTube ID'],
+      ['Video', 'Kanal', 'Turi', 'Manba', 'Sana', "Ko‘rish", 'Soat', 'Daromad USD', 'YouTube ID'],
       ...rows.map(({ original: v }) => [
         v.title,
         state.channels.find((c) => c.id === v.channelId)?.name ?? '',
@@ -146,14 +147,11 @@ export function Analytics() {
         <CurrencyToggle />
       </PageHeader>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <RangeToggle value={range} onChange={setRange} />
-        <span className="font-mono text-[11px] text-muted-foreground">{Object.values(lib.byChannel).some((d) => d.real) ? 'YouTube API' : 'Demo ma’lumot'}</span>
-      </div>
+      <RangeToggle value={range} onChange={setRange} />
 
       <Card className="gap-0 overflow-hidden py-0">
         <div className="grid grid-cols-2 divide-x divide-y md:grid-cols-3 md:divide-y-0 xl:grid-cols-6 [&>*]:border-border">
-          <Kpi label="Ko'rishlar" value={compact(S.views)} sub={<Delta now={S.views} prev={P.views} />} />
+          <Kpi label="Ko‘rishlar" value={compact(S.views)} sub={<Delta now={S.views} prev={P.views} />} />
           <Kpi label="Platforma orqali" value={compact(S.platform)} sub={`${share}% ulush`} />
           <Kpi label="Tashqi" value={compact(S.external)} sub={`${100 - share}% ulush`} />
           <Kpi label="Daromad" value={$(S.revenue, true)} sub={<Delta now={S.revenue} prev={P.revenue} />} />
@@ -165,14 +163,14 @@ export function Analytics() {
       <div className="grid gap-6 xl:grid-cols-2">
         <Card className="min-w-0">
           <CardHeader>
-            <CardTitle>Ko'rishlar: platforma va tashqi</CardTitle>
+            <CardTitle>Ko‘rishlar: platforma va tashqi</CardTitle>
           </CardHeader>
           <CardContent>
             <ChartContainer config={viewsCfg} className="aspect-auto h-64 w-full">
               <AreaChart data={chart} margin={{ left: 0, right: 8 }}>
                 <CartesianGrid vertical={false} strokeDasharray="2 4" />
-                <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} minTickGap={36} className="font-mono" />
-                <YAxis tickLine={false} axisLine={false} width={44} tickFormatter={(v) => compact(v)} className="font-mono" />
+                <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} minTickGap={36} className="tabular-nums" />
+                <YAxis tickLine={false} axisLine={false} width={44} tickFormatter={(v) => compact(v)} className="tabular-nums" />
                 <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="line" />} />
                 {marks.map((m) => (
                   <ReferenceLine key={m.date} x={m.x} stroke="var(--foreground)" strokeDasharray="3 3" label={{ value: m.label, position: 'insideTopRight', fontSize: 10, fill: 'var(--muted-foreground)' }} />
@@ -188,14 +186,14 @@ export function Analytics() {
         <Card className="min-w-0">
           <CardHeader>
             <CardTitle>Daromad</CardTitle>
-            <CardAction className="font-mono text-xs text-muted-foreground">{$(S.potential, true)} salohiyat</CardAction>
+            <CardAction className="tabular-nums text-xs text-muted-foreground">{$(S.potential, true)} salohiyat</CardAction>
           </CardHeader>
           <CardContent>
             <ChartContainer config={revCfg} className="aspect-auto h-64 w-full">
               <ComposedChart data={chart} margin={{ left: 0, right: 8 }}>
                 <CartesianGrid vertical={false} strokeDasharray="2 4" />
-                <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} minTickGap={36} className="font-mono" />
-                <YAxis tickLine={false} axisLine={false} width={44} tickFormatter={(v) => (currency === 'USD' ? `$${compact(Math.round(v))}` : compact(Math.round(v * rate)))} className="font-mono" />
+                <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} minTickGap={36} className="tabular-nums" />
+                <YAxis tickLine={false} axisLine={false} width={44} tickFormatter={(v) => (currency === 'USD' ? `$${compact(Math.round(v))}` : compact(Math.round(v * rate)))} className="tabular-nums" />
                 <ChartTooltip cursor={false} content={<ChartTooltipContent formatter={(v, n) => `${revCfg[n as keyof typeof revCfg]?.label}: ${$(Number(v))}`} />} />
                 <Bar isAnimationActive={false} dataKey="revenue" fill="var(--color-revenue)" radius={2} />
                 <Line isAnimationActive={false} dataKey="potential" type="monotone" stroke="var(--color-potential)" strokeDasharray="4 3" dot={false} strokeWidth={1.25} />
@@ -210,7 +208,7 @@ export function Analytics() {
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              {['Kanal', 'Monetizatsiya', "Ko'rish", 'Platforma', 'Daromad', 'RPM', 'Manba'].map((h) => (
+              {['Kanal', 'Monetizatsiya', "Ko‘rish", 'Platforma', 'Daromad', 'RPM'].map((h) => (
                 <TableHead key={h} className="h-10 text-xs first:pl-4">
                   {h}
                 </TableHead>
@@ -218,15 +216,14 @@ export function Analytics() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {perChannel.map(({ c, s, real }) => (
+            {perChannel.map(({ c, s }) => (
               <TableRow key={c.id}>
                 <TableCell className="py-3 pl-4 font-medium">{c.name}</TableCell>
                 <TableCell className="text-muted-foreground">{monetizationLabel[c.monetization]}</TableCell>
-                <TableCell className="font-mono text-xs tabular">{compact(s.views)}</TableCell>
-                <TableCell className="font-mono text-xs tabular">{s.views ? Math.round((s.platform / s.views) * 100) : 0}%</TableCell>
-                <TableCell className="font-mono text-xs tabular">{$(s.revenue, true)}</TableCell>
-                <TableCell className="font-mono text-xs tabular">{$(s.views ? (s.revenue / s.views) * 1000 : 0)}</TableCell>
-                <TableCell className="font-mono text-[11px] text-muted-foreground">{real ? 'API' : 'demo'}</TableCell>
+                <TableCell className="tabular-nums">{compact(s.views)}</TableCell>
+                <TableCell className="tabular-nums">{s.views ? Math.round((s.platform / s.views) * 100) : 0}%</TableCell>
+                <TableCell className="tabular-nums">{$(s.revenue, true)}</TableCell>
+                <TableCell className="tabular-nums">{$(s.views ? (s.revenue / s.views) * 1000 : 0)}</TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -236,15 +233,15 @@ export function Analytics() {
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-semibold">
-            Videolar <span className="font-mono text-sm font-normal text-muted-foreground">{vids.length}</span>
+            Videolar <span className="tabular-nums text-sm font-normal text-muted-foreground">{vids.length}</span>
           </h2>
           <div className="flex flex-wrap items-center gap-2">
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Qidirish" className="h-8 w-44" aria-label="Video qidirish" />
             <Tabs value={src} onValueChange={(v) => setSrc(v as Src)}>
               <TabsList>
-                <TabsTrigger value="all">Hammasi</TabsTrigger>
-                <TabsTrigger value="platform">Platforma</TabsTrigger>
-                <TabsTrigger value="external">Tashqi</TabsTrigger>
+                <TabsTrigger filter value="all">Hammasi</TabsTrigger>
+                <TabsTrigger filter value="platform">Platforma</TabsTrigger>
+                <TabsTrigger filter value="external">Tashqi</TabsTrigger>
               </TabsList>
             </Tabs>
             <Button variant="outline" size="sm" onClick={exportCsv}>
@@ -281,7 +278,7 @@ export function Analytics() {
               {rows.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={columns.length} className="h-28 text-center text-muted-foreground">
-                    Bo'sh
+                    Bo‘sh
                   </TableCell>
                 </TableRow>
               )}
@@ -299,7 +296,7 @@ export function Analytics() {
 
       <p className="flex items-start gap-2 text-xs text-muted-foreground">
         <Info className="mt-0.5 size-3.5 shrink-0" />
-        24-avgustdan uzun videolar ko'rishi 1-kadrdan, 16-noyabrdan TV'dagi birgalikda ko'rish (co-view) ham hisoblanadi. Daromad va YPP talablari bu o'zgarishdan ta'sirlanmaydi.
+        24-avgustdan uzun videolar ko‘rishi 1-kadrdan, 16-noyabrdan TV’dagi birgalikda ko‘rish (co-view) ham hisoblanadi. Daromad va YPP talablari bu o‘zgarishdan ta’sirlanmaydi.
       </p>
     </div>
   )

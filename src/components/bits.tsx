@@ -75,15 +75,16 @@ export function StatusBadge({ status, className }: { status: JobStatus; classNam
   return (
     <span
       className={cn(
-        'inline-flex h-5 items-center gap-1 rounded-full border px-2 text-[11px] font-medium whitespace-nowrap',
-        status === 'done' && 'border-success/40 bg-success/12 text-success',
-        status === 'scheduled' && 'border-dashed border-warning/60 bg-warning/10 text-warning',
-        status === 'failed' && 'border-destructive/40 bg-destructive/10 text-destructive',
-        active && 'stripes-move border-info/40 text-info',
+        'inline-flex h-5 items-center gap-1 rounded-full border px-2 text-xs font-medium whitespace-nowrap',
+        status === 'done' && 'border-success/40 bg-success/12 text-success-ink',
+        status === 'scheduled' && 'border-dashed border-warning/60 bg-warning/10 text-warning-ink',
+        status === 'failed' && 'border-destructive/40 bg-destructive/10 text-destructive-ink',
+        active && 'border-info/40 bg-info/10 text-info-ink',
         className,
       )}
     >
       {status === 'done' && <Check className="size-3" />}
+      {active && <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-info" />}
       {statusLabel[status]}
     </span>
   )
@@ -137,12 +138,12 @@ export function ClipCard({
         <FrameArt seed={index + clip.start} vertical />
       )}
       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-2 pt-8 text-white">
-        <div className="flex items-end justify-between font-mono text-[10px] tabular">
+        <div className="flex items-end justify-between tabular-nums text-[11px]">
           <span>{tc(clip.start)}</span>
           <span>{clip.end - clip.start}s</span>
         </div>
       </div>
-      <div className="absolute top-2 right-2 rounded-sm bg-background/90 px-1.5 py-0.5 font-mono text-[10px] font-medium text-foreground tabular">{clip.score}</div>
+      <div className="absolute top-2 right-2 rounded-sm bg-background/90 px-1.5 py-0.5 tabular-nums text-[11px] font-medium text-foreground">{clip.score}</div>
       {onToggle && (
         <div
           className={cn(
@@ -160,8 +161,8 @@ export function ClipCard({
 export function PageHeader({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
-      <h1 className="text-3xl font-semibold md:text-[2.5rem] md:leading-none">{title}</h1>
-      {children && <div className="flex items-center gap-2">{children}</div>}
+      <h1 className="text-[1.625rem] leading-tight font-semibold md:text-[2rem]">{title}</h1>
+      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </div>
   )
 }

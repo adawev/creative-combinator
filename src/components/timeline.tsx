@@ -60,7 +60,7 @@ export function Timeline({ duration, clips, selected, onToggle, playhead, scanni
         )}
       </div>
       {!compact && (
-        <div className="mt-1.5 flex justify-between font-mono text-[10px] text-muted-foreground tabular">
+        <div className="mt-1.5 flex justify-between tabular-nums text-[11px] text-muted-foreground">
           {ticks.map((t) => (
             <span key={t}>{tc(t * duration)}</span>
           ))}

@@ -6,7 +6,7 @@ import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart'
 import { VideoThumb } from '@/components/bits'
@@ -22,7 +22,7 @@ import { useStore } from '@/lib/store'
 import { getVideoFull, listCaptions } from '@/lib/youtube'
 
 type Tab = 'details' | 'analytics' | 'comments' | 'subtitles'
-const cfg = { views: { label: "Ko'rishlar", color: 'var(--chart-1)' } } satisfies ChartConfig
+const cfg = { views: { label: "Ko‘rishlar", color: 'var(--chart-1)' } } satisfies ChartConfig
 
 // YouTube API javobini Studio formasiga o'tkazish
 function fromApi(it: any, base: VideoMeta): VideoMeta {
@@ -137,15 +137,15 @@ export function StudioVideo() {
         )}
       </div>
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)}>
+      {/* Faol bo'lim bitta TabsContent ichida — tab va panel aria-controls/aria-labelledby bilan bog'lanadi */}
+      <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="gap-5">
         <TabsList>
           <TabsTrigger value="details">Tafsilotlar</TabsTrigger>
           <TabsTrigger value="analytics">Analitika</TabsTrigger>
           <TabsTrigger value="comments">Izohlar</TabsTrigger>
           <TabsTrigger value="subtitles">Subtitrlar</TabsTrigger>
         </TabsList>
-      </Tabs>
-
+        <TabsContent value={tab} className="text-base">
       {tab === 'details' && (
         <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
           <div className="min-w-0">
@@ -165,7 +165,7 @@ export function StudioVideo() {
                   <p className="text-xs text-muted-foreground">Video havolasi</p>
                   {link ? (
                     <div className="flex items-center gap-1">
-                      <a href={link} target="_blank" rel="noreferrer" className="truncate font-mono text-xs underline-offset-4 hover:underline">
+                      <a href={link} target="_blank" rel="noreferrer" className="truncate tabular-nums text-xs underline-offset-4 hover:underline">
                         {link}
                       </a>
                       <Button variant="ghost" size="icon" className="size-6" aria-label="Havolani nusxalash" onClick={() => navigator.clipboard.writeText(link).then(() => toast('Nusxalandi'))}>
@@ -173,13 +173,13 @@ export function StudioVideo() {
                       </Button>
                     </div>
                   ) : (
-                    <p className="font-mono text-xs text-muted-foreground">demo video</p>
+                    <p className="tabular-nums text-xs text-muted-foreground">demo video</p>
                   )}
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div>
                     <p className="text-muted-foreground">Davomiylik</p>
-                    <p className="font-mono">{tc(video.duration)}</p>
+                    <p className="tabular-nums">{tc(video.duration)}</p>
                   </div>
                   <div>
                     <p className="text-muted-foreground">Turi</p>
@@ -203,7 +203,7 @@ export function StudioVideo() {
               </CardHeader>
               <CardContent className="space-y-3">
                 <Select value={meta.publishAt ? 'schedule' : meta.privacy} onValueChange={(v) => setMeta(v === 'schedule' ? { ...meta, privacy: 'private', publishAt: new Date(Date.now() + 864e5).toISOString() } : { ...meta, privacy: v as Privacy, publishAt: undefined })}>
-                  <SelectTrigger className="w-full" aria-label="Ko'rinish">
+                  <SelectTrigger className="w-full" aria-label="Ko‘rinish">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -222,7 +222,7 @@ export function StudioVideo() {
                       value={toLocalInput(new Date(meta.publishAt))}
                       min={toLocalInput(new Date())}
                       onChange={(e) => e.target.value && setMeta({ ...meta, publishAt: new Date(e.target.value).toISOString() })}
-                      className="font-mono text-xs"
+                      className="tabular-nums text-xs"
                       aria-label="Chop etish vaqti"
                     />
                   </Field>
@@ -242,6 +242,8 @@ export function StudioVideo() {
       {tab === 'analytics' && <VideoAnalytics videoId={video.id} />}
       {tab === 'comments' && <VideoComments channelId={video.channelId} videoId={video.id} />}
       {tab === 'subtitles' && <VideoSubtitles meta={meta} ytChannel={channel?.real ? channel.ytId : undefined} ytVideo={video.ytId} onAdd={(c) => { const m = { ...meta, captions: [...meta.captions.filter((x) => x.lang !== c.lang), { lang: c.lang, name: c.name }] }; setMeta(m); setOrig(m); dispatch({ type: 'patchVideo', id: video.id, meta: { captions: m.captions } }) }} channel={channel} videoKey={video.id} />}
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }
@@ -257,9 +259,9 @@ function VideoAnalytics({ videoId }: { videoId: string }) {
     <div className="space-y-5">
       <Card className="gap-0 overflow-hidden py-0">
         <div className="grid grid-cols-2 divide-x divide-y md:grid-cols-6 md:divide-y-0">
-          <Kpi label="Ko'rishlar" value={compact(v.views)} />
+          <Kpi label="Ko‘rishlar" value={compact(v.views)} />
           <Kpi label="Tomosha soati" value={compact(Math.round(v.watchHours))} />
-          <Kpi label="O'rtacha ko'rish" value={tc(Math.round(avgView))} sub={v.duration ? `${Math.round((avgView / v.duration) * 100)}% videoning` : undefined} />
+          <Kpi label="O‘rtacha ko‘rish" value={tc(Math.round(avgView))} sub={v.duration ? `${Math.round((avgView / v.duration) * 100)}% videoning` : undefined} />
           <Kpi label="Layklar" value={compact(v.likes)} />
           <Kpi label="Izohlar" value={compact(v.comments)} />
           <Kpi label="Daromad" value={money(v.revenue, currency, rate, { compact: true })} sub={`RPM ${money(v.views ? (v.revenue / v.views) * 1000 : 0, currency, rate)}`} />
@@ -273,8 +275,8 @@ function VideoAnalytics({ videoId }: { videoId: string }) {
           <ChartContainer config={cfg} className="aspect-auto h-64 w-full">
             <AreaChart data={data} margin={{ left: 0, right: 8 }}>
               <CartesianGrid vertical={false} strokeDasharray="2 4" />
-              <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={28} className="font-mono" />
-              <YAxis tickLine={false} axisLine={false} width={44} tickFormatter={(x) => compact(x)} className="font-mono" />
+              <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={28} className="tabular-nums" />
+              <YAxis tickLine={false} axisLine={false} width={44} tickFormatter={(x) => compact(x)} className="tabular-nums" />
               <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="line" />} />
               <Area isAnimationActive={false} dataKey="views" type="monotone" stroke="var(--color-views)" fill="var(--color-views)" fillOpacity={0.08} strokeWidth={1.5} />
             </AreaChart>
@@ -348,7 +350,7 @@ function VideoSubtitles({
         {list.map((c) => (
           <div key={c.id} className="flex items-center justify-between px-4 py-3 text-sm">
             <span>{c.name}</span>
-            <span className="font-mono text-xs text-muted-foreground">
+            <span className="tabular-nums text-xs text-muted-foreground">
               {c.lang} · {c.kind === 'asr' ? 'avtomatik' : 'yuklangan'}
             </span>
           </div>

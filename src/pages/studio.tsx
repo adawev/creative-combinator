@@ -26,7 +26,7 @@ import { toUploadMeta } from '@/lib/studio-actions'
 import { cn } from '@/lib/utils'
 
 const privacyIcon: Record<Privacy, typeof Globe> = { public: Globe, unlisted: Link2, private: Lock }
-const privacyTone: Record<Privacy, string> = { public: 'text-success', unlisted: 'text-info', private: 'text-muted-foreground' }
+const privacyTone: Record<Privacy, string> = { public: 'text-success-ink', unlisted: 'text-info-ink', private: 'text-muted-foreground' }
 
 // Studio sahifalarida tanlangan kanal — sahifalar orasida saqlanadi.
 function useStudioChannel() {
@@ -74,14 +74,14 @@ export function StudioDashboard() {
                 <p className="line-clamp-2 font-medium">{latest.title}</p>
                 <dl className="space-y-1.5 text-sm">
                   {[
-                    ["Ko'rishlar", compact(latest.views)],
+                    ["Ko‘rishlar", compact(latest.views)],
                     ['Tomosha soati', compact(Math.round(latest.watchHours))],
                     ['Layklar', compact(latest.likes)],
                     ['Daromad', money(latest.revenue, currency, rate)],
                   ].map(([k, v]) => (
                     <div key={k} className="flex justify-between">
                       <dt className="text-muted-foreground">{k}</dt>
-                      <dd className="font-mono text-xs tabular">{v}</dd>
+                      <dd className="tabular-nums text-xs">{v}</dd>
                     </div>
                   ))}
                 </dl>
@@ -108,19 +108,19 @@ export function StudioDashboard() {
             <div>
               <p className="text-xs text-muted-foreground">Obunachilar</p>
               <p className="font-heading text-3xl font-semibold tabular">{subs.toLocaleString('ru-RU')}</p>
-              <p className="font-mono text-[11px] text-muted-foreground">+{compact(s28.subs)} so‘nggi 28 kunda</p>
+              <p className="tabular-nums text-xs text-muted-foreground">+{compact(s28.subs)} so‘nggi 28 kunda</p>
             </div>
             <div className="space-y-1.5 border-t pt-3 text-sm">
               <p className="text-xs font-medium">Xulosa · 28 kun</p>
               {[
-                ["Ko'rishlar", compact(s28.views), pct(s28.views, p28.views)],
+                ["Ko‘rishlar", compact(s28.views), pct(s28.views, p28.views)],
                 ['Tomosha soati', compact(Math.round(s28.watchHours)), pct(s28.watchHours, p28.watchHours)],
                 ['Platforma orqali', compact(s28.platform), s28.views ? `${Math.round((s28.platform / s28.views) * 100)}%` : ''],
                 ['Taxminiy daromad', money(s28.revenue, currency, rate, { compact: true }), pct(s28.revenue, p28.revenue)],
               ].map(([k, v, d]) => (
                 <div key={k} className="flex justify-between gap-3">
                   <span className="text-muted-foreground">{k}</span>
-                  <span className="font-mono text-xs tabular">
+                  <span className="tabular-nums text-xs">
                     {v} <span className="text-muted-foreground">{d}</span>
                   </span>
                 </div>
@@ -143,7 +143,7 @@ export function StudioDashboard() {
               ['YPP', 'O‘zbekistonda YouTube hamkorlik dasturi hali ochilmagan — Daromad bo‘limida salohiyatni kuzating.'],
             ].map(([t, d]) => (
               <div key={t} className="border-l-2 border-primary pl-3">
-                <p className="font-mono text-[11px] text-muted-foreground">{t}</p>
+                <p className="tabular-nums text-xs text-muted-foreground">{t}</p>
                 <p>{d}</p>
               </div>
             ))}
@@ -157,10 +157,10 @@ export function StudioDashboard() {
           <CardContent className="space-y-1">
             {top.map((v, i) => (
               <Link key={v.id} to={videoHref(v)} className="flex items-center gap-3 rounded-md p-2 hover:bg-muted/50">
-                <span className="w-4 font-mono text-xs text-muted-foreground">{i + 1}</span>
+                <span className="w-4 tabular-nums text-xs text-muted-foreground">{i + 1}</span>
                 <VideoThumb video={v} className="w-20" />
                 <span className="min-w-0 flex-1 truncate text-sm font-medium">{v.title}</span>
-                <span className="font-mono text-xs tabular">{compact(v.views)}</span>
+                <span className="tabular-nums text-xs">{compact(v.views)}</span>
               </Link>
             ))}
             {!top.length && <p className="text-sm text-muted-foreground">So‘nggi 28 kunda video yo‘q</p>}
@@ -174,7 +174,7 @@ export function StudioDashboard() {
           <CardContent className="space-y-3">
             {comments.map((c) => (
               <div key={c.id} className="flex gap-2.5 text-sm">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-[11px] font-semibold text-accent-foreground">{c.author[0]}</span>
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">{c.author[0]}</span>
                 <div className="min-w-0">
                   <p className="text-xs">
                     <span className="font-medium">{c.author}</span> <span className="text-muted-foreground">· {when(c.at)}</span>
@@ -259,9 +259,9 @@ export function StudioContent() {
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)}>
         <TabsList>
-          <TabsTrigger value="videos">Videolar</TabsTrigger>
-          <TabsTrigger value="shorts">Shorts</TabsTrigger>
-          <TabsTrigger value="playlists">Pleylistlar</TabsTrigger>
+          <TabsTrigger filter value="videos">Videolar</TabsTrigger>
+          <TabsTrigger filter value="shorts">Shorts</TabsTrigger>
+          <TabsTrigger filter value="playlists">Pleylistlar</TabsTrigger>
         </TabsList>
       </Tabs>
 
@@ -275,7 +275,7 @@ export function StudioContent() {
               <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filtr" aria-label="Kontentni qidirish" className="h-8 w-56 pl-8" />
             </div>
             <Select value={vis} onValueChange={(v) => setVis(v as typeof vis)}>
-              <SelectTrigger size="sm" className="w-40" aria-label="Ko'rinish filtri">
+              <SelectTrigger size="sm" className="w-40" aria-label="Ko‘rinish filtri">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -289,7 +289,7 @@ export function StudioContent() {
             </Select>
             {sel.size > 0 && (
               <div className="ml-auto flex items-center gap-2 rounded-md bg-primary px-3 py-1 text-sm text-primary-foreground">
-                <span className="font-mono text-xs">{sel.size} tanlandi</span>
+                <span className="tabular-nums text-xs">{sel.size} tanlandi</span>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button size="sm" variant="secondary" className="h-7">
@@ -310,7 +310,7 @@ export function StudioContent() {
                   className="h-7"
                   onClick={() =>
                     downloadCsv('kontent.csv', [
-                      ['Sarlavha', "Ko'rinish", 'Sana', "Ko'rish", 'Izoh', 'Layk', 'Daromad USD', 'YouTube ID'],
+                      ['Sarlavha', "Ko‘rinish", 'Sana', "Ko‘rish", 'Izoh', 'Layk', 'Daromad USD', 'YouTube ID'],
                       ...rows.filter((r) => sel.has(r.v.id)).map(({ v, m }) => [v.title, m.privacy, v.publishedAt.slice(0, 10), v.views, v.comments, v.likes, v.revenue.toFixed(2), v.ytId ?? '']),
                     ])
                   }
@@ -332,7 +332,7 @@ export function StudioContent() {
                       onCheckedChange={(c) => setSel(c ? new Set([...sel, ...pageRows.map((r) => r.v.id)]) : new Set([...sel].filter((id) => !pageRows.some((r) => r.v.id === id))))}
                     />
                   </TableHead>
-                  {['Video', "Ko'rinish", 'Cheklovlar', 'Sana', "Ko'rishlar", 'Izohlar', 'Layklar', 'Daromad'].map((h) => (
+                  {['Video', "Ko‘rinish", 'Cheklovlar', 'Sana', "Ko‘rishlar", 'Izohlar', 'Layklar', 'Daromad'].map((h) => (
                     <TableHead key={h} className="h-10 text-xs">
                       {h}
                     </TableHead>
@@ -361,9 +361,11 @@ export function StudioContent() {
                       </TableCell>
                       <TableCell className="py-2.5">
                         <div className="flex min-w-72 items-start gap-3">
-                          <button type="button" className="relative shrink-0" onClick={() => navigate(videoHref(v))} aria-label={`${v.title} — tahrirlash`}>
-                            <VideoThumb video={{ ...v, thumb: m.thumb ?? v.thumb }} className="w-28" />
-                            <span className="absolute right-1 bottom-1 rounded bg-black/80 px-1 font-mono text-[10px] text-white">{tc(v.duration)}</span>
+                          <button type="button" className="relative shrink-0" onClick={() => navigate(videoHref(v))} tabIndex={-1} aria-hidden>
+                            <span aria-hidden>
+                              <VideoThumb video={{ ...v, thumb: m.thumb ?? v.thumb }} className="w-28" />
+                            </span>
+                            <span aria-hidden className="absolute right-1 bottom-1 rounded bg-black/80 px-1 tabular-nums text-[11px] text-white">{tc(v.duration)}</span>
                           </button>
                           <div className="min-w-0 flex-1">
                             <Link to={videoHref(v)} className="line-clamp-1 max-w-80 font-medium hover:underline">
@@ -398,7 +400,7 @@ export function StudioContent() {
                       </TableCell>
                       <TableCell>
                         <span className="flex items-center gap-1.5 text-xs whitespace-nowrap">
-                          <P className={cn('size-3.5', scheduled ? 'text-warning' : privacyTone[m.privacy])} /> {scheduled ? 'Rejada' : privacyLabel[m.privacy]}
+                          <P className={cn('size-3.5', scheduled ? 'text-warning-ink' : privacyTone[m.privacy])} /> {scheduled ? 'Rejada' : privacyLabel[m.privacy]}
                         </span>
                       </TableCell>
                       <TableCell className="text-xs whitespace-nowrap text-muted-foreground">{m.madeForKids ? 'Bolalar uchun' : 'Yo‘q'}</TableCell>
@@ -406,22 +408,22 @@ export function StudioContent() {
                         <p>{dayMonth(new Date(scheduled ? m.publishAt! : v.publishedAt))}</p>
                         <p className="text-muted-foreground">{scheduled ? 'Rejalashtirilgan' : m.privacy === 'public' ? 'Chop etilgan' : 'Yuklangan'}</p>
                       </TableCell>
-                      <TableCell className="font-mono text-xs tabular">{compact(v.views)}</TableCell>
-                      <TableCell className="font-mono text-xs tabular">{compact(v.comments)}</TableCell>
+                      <TableCell className="tabular-nums">{compact(v.views)}</TableCell>
+                      <TableCell className="tabular-nums">{compact(v.comments)}</TableCell>
                       <TableCell className="min-w-24">
                         {v.views ? (
                           <div className="space-y-1">
-                            <span className="font-mono text-xs tabular">{compact(v.likes)}</span>
-                            <div className="h-0.5 w-16 bg-muted" title={`${likePct.toFixed(1)}% ko'rishdan`}>
+                            <span className="tabular-nums text-xs">{compact(v.likes)}</span>
+                            <div className="h-0.5 w-16 bg-muted" title={`${likePct.toFixed(1)}% ko‘rishdan`}>
                               <div className="h-full bg-chart-1" style={{ width: `${Math.min(100, likePct * 10)}%` }} />
                             </div>
-                            <span className="font-mono text-[10px] text-muted-foreground">{likePct.toFixed(1)}% ko‘rishdan</span>
+                            <span className="tabular-nums text-[11px] text-muted-foreground">{likePct.toFixed(1)}% ko‘rishdan</span>
                           </div>
                         ) : (
                           <span className="text-xs text-muted-foreground">—</span>
                         )}
                       </TableCell>
-                      <TableCell className="font-mono text-xs tabular">{money(v.revenue, currency, rate, { compact: true })}</TableCell>
+                      <TableCell className="tabular-nums">{money(v.revenue, currency, rate, { compact: true })}</TableCell>
                     </TableRow>
                   )
                 })}
@@ -450,7 +452,7 @@ export function StudioContent() {
                   </SelectContent>
                 </Select>
               </span>
-              <span className="font-mono">
+              <span className="tabular-nums">
                 {rows.length ? page * per + 1 : 0}–{Math.min(rows.length, (page + 1) * per)} / {rows.length}
               </span>
               <Button variant="ghost" size="sm" disabled={page === 0} onClick={() => setPage((p) => p - 1)} aria-label="Oldingi sahifa">
@@ -492,7 +494,7 @@ function ChannelPlaylists({ channel }: { channel: Channel }) {
         {pls.list.map((p) => (
           <div key={p.id} className="flex items-center justify-between rounded-md border px-3 py-2 text-sm">
             <span className="font-medium">{p.title}</span>
-            <span className="font-mono text-xs text-muted-foreground">
+            <span className="tabular-nums text-xs text-muted-foreground">
               {p.count} video · {privacyLabel[(p.privacy as Privacy) ?? 'public'] ?? p.privacy}
             </span>
           </div>
@@ -592,12 +594,16 @@ export function CommentList({ rows, loading, showVideo = true }: { rows: Row[]; 
       <div className="flex flex-wrap items-center gap-2">
         <Tabs value={filter} onValueChange={(v) => setFilter(v as typeof filter)}>
           <TabsList>
-            <TabsTrigger value="all">Hammasi</TabsTrigger>
-            <TabsTrigger value="open">Javob berilmagan</TabsTrigger>
+            <TabsTrigger value="all" filter>
+              Hammasi
+            </TabsTrigger>
+            <TabsTrigger value="open" filter>
+              Javob berilmagan
+            </TabsTrigger>
           </TabsList>
         </Tabs>
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Izohlarda qidirish" className="h-8 w-56" aria-label="Izohlarda qidirish" />
-        <span className="ml-auto font-mono text-xs text-muted-foreground">{list.length} ta</span>
+        <span className="ml-auto tabular-nums text-xs text-muted-foreground">{list.length} ta</span>
       </div>
       <Card className="divide-y py-0">
         {loading && <p className="p-4 text-sm text-muted-foreground">Yuklanmoqda…</p>}
@@ -619,7 +625,7 @@ export function CommentList({ rows, loading, showVideo = true }: { rows: Row[]; 
                   <span className="flex items-center gap-1">
                     <ThumbsUp className="size-3" /> {r.likes}
                   </span>
-                  <button type="button" className="font-medium text-foreground hover:underline" onClick={() => (setOpen(open === r.id ? null : r.id), setText(''))}>
+                  <button type="button" aria-expanded={open === r.id} className="-my-1 rounded-sm py-1 font-medium text-foreground underline-offset-4 hover:underline" onClick={() => (setOpen(open === r.id ? null : r.id), setText(''))}>
                     Javob berish
                   </button>
                   {repliedIds.has(r.id) && <span>· javob berilgan</span>}
@@ -713,7 +719,7 @@ export function StudioSubtitles() {
             <TableRow className="hover:bg-transparent">
               {['Video', 'Tillar', 'Asl til', ''].map((h) => (
                 <TableHead key={h} className="h-10 text-xs first:pl-4">
-                  {h}
+                  {h || <span className="sr-only">Amallar</span>}
                 </TableHead>
               ))}
             </TableRow>
@@ -733,7 +739,7 @@ export function StudioSubtitles() {
                     {m.captions.length ? (
                       <span className="flex flex-wrap gap-1">
                         {m.captions.map((c) => (
-                          <span key={c.lang} className="rounded-full border px-2 py-0.5 font-mono text-[10px]">
+                          <span key={c.lang} className="rounded-full border px-2 py-0.5 tabular-nums text-[11px]">
                             {c.lang}
                           </span>
                         ))}

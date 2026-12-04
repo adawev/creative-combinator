@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router'
-import { BarChart3, CalendarDays, Captions, ChevronsUpDown, Clapperboard, Gauge, Grid3x3, LayoutGrid, ListVideo, MessageSquare, Moon, RotateCcw, Scissors, Settings, Sun, Upload, Tv, Wallet } from 'lucide-react'
+import { BarChart3, CalendarDays, Captions, Wand2, ChevronsUpDown, Clapperboard, Gauge, Grid3x3, LayoutGrid, ListVideo, MessageSquare, Moon, RotateCcw, Scissors, Settings, SlidersHorizontal, Sun, Upload, Tv, Wallet, FileCog } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import {
   Sidebar,
@@ -31,6 +31,8 @@ export function Mark({ className = 'size-8' }: { className?: string }) {
 }
 
 const create = [
+  { to: '/montaj', label: 'AI montaj', icon: Wand2 },
+  { to: '/montaj/editor/demo', label: 'Muharrir', icon: SlidersHorizontal },
   { to: '/shorts', label: 'Shorts', icon: Scissors },
   { to: '/joylash', label: 'Joylash', icon: Upload },
 ]
@@ -48,6 +50,7 @@ const studio = [
   { to: '/studio/izohlar', label: 'Izohlar', icon: MessageSquare },
   { to: '/studio/subtitrlar', label: 'Subtitrlar', icon: Captions },
   { to: '/studio/daromad', label: 'Daromad', icon: Wallet },
+  { to: '/studio/andozalar', label: 'Andozalar', icon: FileCog },
 ]
 const insight = [{ to: '/devor', label: 'Video devor', icon: Grid3x3 }]
 
@@ -66,7 +69,7 @@ export function AppSidebar() {
           <span>{n.label}</span>
         </NavLink>
       </SidebarMenuButton>
-      {n.badge && active > 0 && <SidebarMenuBadge className="font-mono">{active}</SidebarMenuBadge>}
+      {n.badge && active > 0 && <SidebarMenuBadge className="tabular-nums">{active}</SidebarMenuBadge>}
     </SidebarMenuItem>
   )
 
@@ -113,7 +116,7 @@ export function AppSidebar() {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <SidebarMenuButton size="lg">
-                  <div className="flex size-8 items-center justify-center rounded-full border font-mono text-xs">CC</div>
+                  <div className="flex size-8 items-center justify-center rounded-full border tabular-nums text-xs">CC</div>
                   <div className="grid flex-1 leading-tight">
                     <span className="text-sm font-medium">Creative jamoa</span>
                     <span className="text-xs text-muted-foreground">Jilo AI · {mode === 'demo' ? 'demo' : 'YouTube'}</span>
@@ -122,10 +125,10 @@ export function AppSidebar() {
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent side="top" align="start" className="w-56">
-                <DropdownMenuLabel className="text-xs text-muted-foreground">Ko'rinish</DropdownMenuLabel>
+                <DropdownMenuLabel className="text-xs text-muted-foreground">Ko‘rinish</DropdownMenuLabel>
                 <DropdownMenuItem onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
                   {theme === 'dark' ? <Sun /> : <Moon />}
-                  {theme === 'dark' ? "Yorug' rejim" : "Qorong'i rejim"}
+                  {theme === 'dark' ? "Yorug' rejim" : "Qorong‘i rejim"}
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                   <NavLink to="/sozlamalar" onClick={() => setOpenMobile(false)}>
@@ -141,7 +144,7 @@ export function AppSidebar() {
                   }}
                 >
                   <RotateCcw />
-                  Demo'ni tiklash
+                  Demo’ni tiklash
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

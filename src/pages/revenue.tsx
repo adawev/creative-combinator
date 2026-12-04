@@ -90,8 +90,8 @@ export function Revenue() {
             <ChartContainer config={cfg} className="aspect-auto h-64 w-full">
               <BarChart data={monthly} margin={{ left: 0, right: 8 }}>
                 <CartesianGrid vertical={false} strokeDasharray="2 4" />
-                <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} className="font-mono" />
-                <YAxis tickLine={false} axisLine={false} width={48} tickFormatter={(v) => (currency === 'USD' ? `$${compact(Math.round(v))}` : compact(Math.round(v * rate)))} className="font-mono" />
+                <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} className="tabular-nums" />
+                <YAxis tickLine={false} axisLine={false} width={48} tickFormatter={(v) => (currency === 'USD' ? `$${compact(Math.round(v))}` : compact(Math.round(v * rate)))} className="tabular-nums" />
                 <ChartTooltip cursor={false} content={<ChartTooltipContent formatter={(v, n) => `${cfg[n as keyof typeof cfg]?.label}: ${money(Number(v), currency, rate)}`} />} />
                 <Bar isAnimationActive={false} dataKey="youtube" stackId="r" fill="var(--color-youtube)" />
                 <Bar isAnimationActive={false} dataKey="manual" stackId="r" fill="var(--color-manual)" radius={[2, 2, 0, 0]} />
@@ -113,17 +113,17 @@ export function Revenue() {
               <div key={i.id} className="flex items-center gap-3 rounded-md border px-3 py-2">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{i.note || sourceLabel[i.source]}</p>
-                  <p className="font-mono text-[11px] text-muted-foreground">
+                  <p className="tabular-nums text-xs text-muted-foreground">
                     {sourceLabel[i.source]} · {state.channels.find((c) => c.id === i.channelId)?.name ?? '—'} · {i.date}
                   </p>
                 </div>
-                <span className="font-mono text-sm tabular">{$(i.amount)}</span>
-                <Button variant="ghost" size="icon" className="size-7" aria-label="O'chirish" onClick={() => dispatch({ type: 'removeIncome', id: i.id })}>
+                <span className="tabular-nums text-sm">{$(i.amount)}</span>
+                <Button variant="ghost" size="icon" className="size-7" aria-label="O‘chirish" onClick={() => dispatch({ type: 'removeIncome', id: i.id })}>
                   <Trash2 className="size-3.5" />
                 </Button>
               </div>
             ))}
-            {incomes.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">Hali yo'q</p>}
+            {incomes.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">Hali yo‘q</p>}
           </CardContent>
         </Card>
       </div>
@@ -134,7 +134,7 @@ export function Revenue() {
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                {['#', 'Video', 'Manba', "Ko'rish", 'RPM', 'Daromad', 'Salohiyat'].map((h) => (
+                {['#', 'Video', 'Manba', "Ko‘rish", 'RPM', 'Daromad', 'Salohiyat'].map((h) => (
                   <TableHead key={h} className="h-10 text-xs first:pl-4">
                     {h}
                   </TableHead>
@@ -144,23 +144,23 @@ export function Revenue() {
             <TableBody>
               {top.map((v, i) => (
                 <TableRow key={v.id}>
-                  <TableCell className="pl-4 font-mono text-xs text-muted-foreground">{i + 1}</TableCell>
+                  <TableCell className="pl-4 tabular-nums text-xs text-muted-foreground">{i + 1}</TableCell>
                   <TableCell>
                     <div className="flex min-w-56 items-center gap-3">
                       <VideoThumb video={v} className="w-14" />
                       <div className="min-w-0">
                         <p className="max-w-72 truncate font-medium">{v.title}</p>
-                        <p className="font-mono text-[11px] text-muted-foreground">
+                        <p className="tabular-nums text-xs text-muted-foreground">
                           {state.channels.find((c) => c.id === v.channelId)?.name} · {v.kind === 'short' ? 'Shorts' : 'Video'}
                         </p>
                       </div>
                     </div>
                   </TableCell>
                   <TableCell className="text-xs text-muted-foreground">{v.source === 'platform' ? 'Platforma' : 'Tashqi'}</TableCell>
-                  <TableCell className="font-mono text-xs tabular">{compact(v.views)}</TableCell>
-                  <TableCell className="font-mono text-xs tabular">{money(v.views ? (v.revenue / v.views) * 1000 : 0, currency, rate)}</TableCell>
-                  <TableCell className="font-mono text-xs font-medium tabular">{$(v.revenue)}</TableCell>
-                  <TableCell className="font-mono text-xs text-muted-foreground tabular">{$(v.potential)}</TableCell>
+                  <TableCell className="tabular-nums">{compact(v.views)}</TableCell>
+                  <TableCell className="tabular-nums">{money(v.views ? (v.revenue / v.views) * 1000 : 0, currency, rate)}</TableCell>
+                  <TableCell className="tabular-nums font-medium">{$(v.revenue)}</TableCell>
+                  <TableCell className="tabular-nums text-muted-foreground">{$(v.potential)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -205,19 +205,19 @@ export function Revenue() {
                   {[
                     ['Obunachi', x.subs, YPP.full.subs],
                     ['Tomosha soati (12 oy)', Math.round(x.watchHours12m), YPP.full.watchHours],
-                    ["Shorts ko'rish (90 kun)", x.shortsViews90, YPP.full.shortsViews90],
+                    ["Shorts ko‘rish (90 kun)", x.shortsViews90, YPP.full.shortsViews90],
                   ].map(([l, v, goal]) => (
                     <div key={l as string} className="space-y-1">
                       <div className="flex justify-between text-xs">
                         <span className="text-muted-foreground">{l}</span>
-                        <span className="font-mono tabular">
+                        <span className="tabular-nums">
                           {compact(v as number)} / {compact(goal as number)}
                         </span>
                       </div>
-                      <Progress value={Math.min(100, ((v as number) / (goal as number)) * 100)} className="h-1" />
+                      <Progress value={Math.min(100, ((v as number) / (goal as number)) * 100)} className="h-1" aria-label={`${l as string} — talabga nisbatan`} />
                     </div>
                   ))}
-                  <p className="font-mono text-[11px] text-muted-foreground">
+                  <p className="tabular-nums text-xs text-muted-foreground">
                     {p.fullOk ? '✓ To‘liq YPP talablari bajarilgan' : p.expOk ? '✓ Kengaytirilgan YPP (500 obunachi) talablari bajarilgan' : 'Talablar hali bajarilmagan'}
                   </p>
                   <div className="flex items-center gap-2">
@@ -232,7 +232,7 @@ export function Revenue() {
                       value={c.rpmLong ?? ''}
                       placeholder="1.10"
                       onChange={(e) => dispatch({ type: 'updateChannel', id: c.id, patch: { rpmLong: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value)) } })}
-                      className="h-8 w-24 font-mono text-xs"
+                      className="h-8 w-24 tabular-nums text-xs"
                     />
                   </div>
                 </CardContent>
@@ -244,8 +244,8 @@ export function Revenue() {
 
       <p className="flex items-start gap-2 text-xs text-muted-foreground">
         <Info className="mt-0.5 size-3.5 shrink-0" />
-        O'zbekistonda YouTube hamkorlik dasturi (YPP) hozircha ishlamaydi: daromad xorijiy auditoriya, tarmoq (MCN) yoki xorijda ro'yxatdan o'tgan kanal orqali. "Salohiyat" — YPP ochilsa 1000
-        ko'rishga $0.8–1.4 (uzun) va ~$0.06 (Shorts) stavkada taxmin. Haqiqiy kanal ulanganda raqamlar YouTube Analytics'dan olinadi.
+        O‘zbekistonda YouTube hamkorlik dasturi (YPP) hozircha ishlamaydi: daromad xorijiy auditoriya, tarmoq (MCN) yoki xorijda ro‘yxatdan o‘tgan kanal orqali. "Salohiyat" — YPP ochilsa 1000
+        ko‘rishga $0.8–1.4 (uzun) va ~$0.06 (Shorts) stavkada taxmin. Haqiqiy kanal ulanganda raqamlar YouTube Analytics’dan olinadi.
       </p>
     </div>
   )
@@ -272,12 +272,12 @@ function IncomeDialog({ defaultChannel }: { defaultChannel?: string }) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button size="sm" variant="outline">
-          <Plus /> Qo'shish
+          <Plus /> Qo‘shish
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle className="font-heading text-xl">Daromad qo'shish</DialogTitle>
+          <DialogTitle className="font-heading text-xl">Daromad qo‘shish</DialogTitle>
         </DialogHeader>
         <form
           className="space-y-3"
@@ -289,7 +289,7 @@ function IncomeDialog({ defaultChannel }: { defaultChannel?: string }) {
           <div className="grid gap-1.5">
             <Label>Kanal</Label>
             <Select value={f.channelId} onValueChange={(v) => setF({ ...f, channelId: v })}>
-              <SelectTrigger className="w-full">
+              <SelectTrigger aria-label="Kanal" className="w-full">
                 <SelectValue placeholder="Tanlang" />
               </SelectTrigger>
               <SelectContent>
@@ -304,7 +304,7 @@ function IncomeDialog({ defaultChannel }: { defaultChannel?: string }) {
           <div className="grid gap-1.5">
             <Label>Manba</Label>
             <Select value={f.source} onValueChange={(v) => setF({ ...f, source: v as IncomeSource })}>
-              <SelectTrigger className="w-full">
+              <SelectTrigger aria-label="Manba" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -318,12 +318,12 @@ function IncomeDialog({ defaultChannel }: { defaultChannel?: string }) {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-1.5">
-              <Label htmlFor="inc-amt">Summa, {currency === 'UZS' ? "so'm" : '$'}</Label>
-              <Input id="inc-amt" type="number" min="0" step="any" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} className="font-mono" required />
+              <Label htmlFor="inc-amt">Summa, {currency === 'UZS' ? "so‘m" : '$'}</Label>
+              <Input id="inc-amt" type="number" min="0" step="any" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} className="tabular-nums" required />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="inc-date">Sana</Label>
-              <Input id="inc-date" type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} className="font-mono text-xs" required />
+              <Input id="inc-date" type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} className="tabular-nums text-xs" required />
             </div>
           </div>
           <div className="grid gap-1.5">

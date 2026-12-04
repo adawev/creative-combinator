@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useReducer, type ReactNode } from 'react'
 import type { Currency, Monetization } from './money'
 import type { DayStat, Video } from './library'
-import type { VideoMeta } from './studio'
+import type { UploadDefaults, VideoMeta } from './studio'
 
 // Holat brauzerda (localStorage). Demo rejimida jarayon taymer bilan yuradi,
 // haqiqiy (Google/backend) yuklashlarda progress YouTube'dan keladi.
@@ -68,6 +68,7 @@ type State = {
   studioVideos: Video[] // Studio orqali yuklangan (demo) videolar
   playlists: DemoPlaylist[]
   replies: Reply[]
+  uploadDefaults: Record<string, UploadDefaults> // kanal ID → yuklash andozalari (YouTube'dagi "Upload defaults" API'da yo'q)
 }
 
 type Action =
@@ -87,6 +88,7 @@ type Action =
   | { type: 'addStudioVideo'; video: Video; meta: Partial<VideoMeta> }
   | { type: 'addPlaylist'; playlist: DemoPlaylist }
   | { type: 'addReply'; reply: Reply }
+  | { type: 'setUploadDefaults'; channelId: string; defaults: UploadDefaults | null }
   | { type: 'reset' }
 
 const KEY = 'cc-state-v3'
@@ -147,6 +149,7 @@ const seed = (): State => ({
     { id: 'pl3', channelId: 'c3', title: 'Tarix: qisqa', privacy: 'public', videoIds: [] },
   ],
   replies: [],
+  uploadDefaults: {},
 })
 
 // Eski (v2) holatni yangi shaklga o'tkazadi.
@@ -162,6 +165,7 @@ function migrate(raw: any): State {
     studioVideos: raw.studioVideos ?? [],
     playlists: raw.playlists ?? base.playlists,
     replies: raw.replies ?? [],
+    uploadDefaults: raw.uploadDefaults ?? {},
   }
 }
 
@@ -241,6 +245,12 @@ function reducer(s: State, a: Action): State {
         videoMeta: { ...s.videoMeta, [a.id]: { ...s.videoMeta[a.id], ...a.meta } },
         studioVideos: a.video ? s.studioVideos.map((v) => (v.id === a.id ? { ...v, ...a.video } : v)) : s.studioVideos,
       }
+    case 'setUploadDefaults': {
+      const next = { ...s.uploadDefaults }
+      if (a.defaults) next[a.channelId] = a.defaults
+      else delete next[a.channelId]
+      return { ...s, uploadDefaults: next }
+    }
     case 'addStudioVideo':
       return { ...s, studioVideos: [a.video, ...s.studioVideos], videoMeta: { ...s.videoMeta, [a.video.id]: a.meta } }
     case 'addPlaylist':

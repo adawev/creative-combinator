@@ -62,6 +62,28 @@ def test_upload_validation():
         assert r.status_code == 422
 
 
+def test_shorts_body_uses_channel_defaults():
+    # andozasiz — avvalgi xatti-harakat
+    b = main.shorts_body({"title": "Podkast"}, 0, None)
+    assert b["snippet"] == {"title": "Podkast · 1 #Shorts", "description": "#Shorts", "categoryId": "22"}
+    assert b["status"] == {"privacyStatus": "public", "selfDeclaredMadeForKids": False}
+    # kanal andozasi bilan (Studio → Andozalar)
+    b = main.shorts_body(
+        {"title": "Podkast", "description": "Obuna bo'ling\nt.me/kanal", "tags": ["vlog", " ", 7], "categoryId": "24", "language": "uz", "madeForKids": True, "privacy": "unlisted"},
+        2,
+        "2026-12-05T13:00:00Z",
+    )
+    assert b["snippet"]["title"] == "Podkast · 3 #Shorts"
+    assert b["snippet"]["description"] == "Obuna bo'ling\nt.me/kanal\n\n#Shorts"
+    assert b["snippet"]["tags"] == ["vlog", "7"] and b["snippet"]["categoryId"] == "24"
+    assert b["snippet"]["defaultLanguage"] == b["snippet"]["defaultAudioLanguage"] == "uz"
+    assert b["status"] == {"privacyStatus": "unlisted", "selfDeclaredMadeForKids": True, "publishAt": "2026-12-05T13:00:00Z"}
+    # noto'g'ri qiymatlar xavfsiz standartga tushadi
+    b = main.shorts_body({"categoryId": "abc", "privacy": "hamma", "tags": "vlog", "madeForKids": "ha"}, 0, None)
+    assert b["snippet"]["categoryId"] == "22" and "tags" not in b["snippet"]
+    assert b["status"] == {"privacyStatus": "public", "selfDeclaredMadeForKids": False}
+
+
 def test_safe_return_blocks_open_redirect():
     assert main._safe_return("https://evil.example/x").startswith(main.settings.frontend)
     ok = main.settings.frontend + "/#/kanallar"

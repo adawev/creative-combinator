@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import secrets
 import shutil
 import tempfile
@@ -17,7 +18,7 @@ from urllib.parse import urlparse
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 
 from . import db, shorts
@@ -45,13 +46,29 @@ async def _sync_loop():
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     db.get()
+    from . import montage
+
+    montage.init()
+    from . import connector
+
+    connector.init()
     task = asyncio.create_task(_sync_loop()) if settings.sync_every_hours > 0 else None
-    yield
+    async with connector.fresh_session_manager().run():  # Claude konnektori (MCP)
+        yield
     if task:
         task.cancel()
 
 
 app = FastAPI(title="Creative Combinator API", version="0.2.0", lifespan=lifespan)
+
+
+def _mount_connector() -> None:
+    from . import connector
+
+    app.mount("/mcp", connector.asgi)
+
+
+_mount_connector()
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.frontend],
@@ -167,6 +184,20 @@ def _client_config() -> dict:
     }
 
 
+@app.post("/auth/guest")
+def guest(request: Request):
+    """Google'siz ham AI montajdan foydalanish uchun mehmon sessiyasi (kanal ulansa — o'sha sessiyaga qo'shiladi)."""
+    if request.cookies.get(COOKIE):
+        try:
+            return {"owner": signer.loads(request.cookies[COOKIE], max_age=60 * 60 * 24 * 30)[:6] + "…"}
+        except BadSignature:
+            pass
+    who = secrets.token_urlsafe(18)
+    r = JSONResponse({"owner": who[:6] + "…"})
+    r.set_cookie(COOKIE, signer.dumps(who), max_age=60 * 60 * 24 * 30, httponly=True, secure=settings.redirect.startswith("https"), samesite="lax", domain=settings.cookie_domain)
+    return r
+
+
 @app.post("/auth/logout")
 def logout():
     r = JSONResponse({"ok": True})
@@ -244,6 +275,25 @@ async def upload(yt_id: str = Depends(own_channel), meta: str = Form(...), file:
     return {"id": vid}
 
 
+def shorts_body(m: dict, i: int, at: str | None) -> dict:
+    """Shorts uchun videos resursi. Kanal andozasi (Studio → Andozalar) bo'lsa — tavsif, teglar, kategoriya, til, auditoriya undan."""
+    desc = str(m.get("description") or "").strip()[:4900]
+    tags = [str(t).strip()[:60] for t in m["tags"] if str(t).strip()][:30] if isinstance(m.get("tags"), list) else []
+    cat = str(m.get("categoryId") or "22")
+    lang = str(m.get("language") or "")[:10]
+    privacy = m.get("privacy") if m.get("privacy") in ("public", "unlisted", "private") else "public"
+    snippet: dict = {
+        "title": f"{str(m.get('title') or 'Shorts')[:85]} · {i + 1} #Shorts",
+        "description": f"{desc}\n\n#Shorts" if desc else "#Shorts",
+        "categoryId": cat if cat.isdigit() else "22",
+    }
+    if tags:
+        snippet["tags"] = tags
+    if lang:
+        snippet["defaultLanguage"] = snippet["defaultAudioLanguage"] = lang
+    return {"snippet": snippet, "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": m.get("madeForKids") is True, **({"publishAt": at} if at else {})}}
+
+
 @app.post("/api/channels/{yt_id}/shorts")
 async def make_shorts(yt_id: str = Depends(own_channel), meta: str = Form(...), file: UploadFile = File(...)):
     from . import youtube
@@ -263,11 +313,7 @@ async def make_shorts(yt_id: str = Depends(own_channel), meta: str = Form(...), 
         slots = schedule_slots(m.get("start"), len(files), int(m.get("everyDays") or 1))
         ids = []
         for i, (f, at) in enumerate(zip(files, slots)):
-            body = {
-                "snippet": {"title": f"{m.get('title', 'Shorts')[:85]} · {i + 1} #Shorts", "description": "#Shorts", "categoryId": "22"},
-                "status": {"privacyStatus": m.get("privacy", "public"), "selfDeclaredMadeForKids": False, **({"publishAt": at} if at else {})},
-            }
-            ids.append(await run_in_threadpool(youtube.upload, yt_id, f, body, "video/mp4"))
+            ids.append(await run_in_threadpool(youtube.upload, yt_id, f, shorts_body(m, i, at), "video/mp4"))
         return {"ids": ids}
     finally:
         shutil.rmtree(work, ignore_errors=True)
@@ -355,3 +401,298 @@ async def caption(yt_id: str = Depends(own_channel), meta: str = Form(...), file
         return await run_in_threadpool(youtube.insert_caption, yt_id, snippet, str(path))
     finally:
         path.unlink(missing_ok=True)
+
+
+# ---------- Katta video yuklash (bo'laklab) ----------
+
+
+def _media_of(mid: str, who: str) -> dict:
+    from . import media
+
+    try:
+        m = media.load(mid)
+    except KeyError:
+        raise HTTPException(404, "Fayl topilmadi")
+    if m["owner"] != who:
+        raise HTTPException(404, "Fayl topilmadi")
+    return m
+
+
+@app.post("/api/media")
+async def media_create(request: Request, who: str = Depends(owner)):
+    from . import media
+
+    j = await request.json()
+    try:
+        m = media.create(who, str(j.get("filename", "")), int(j.get("size", 0)), str(j.get("type", "")))
+    except (ValueError, TypeError) as e:
+        raise HTTPException(422, str(e))
+    return media.public(m)
+
+
+@app.get("/api/media/{mid}")
+def media_get(mid: str, who: str = Depends(owner)):
+    from . import media
+
+    return media.public(_media_of(mid, who))
+
+
+@app.put("/api/media/{mid}")
+async def media_chunk(mid: str, request: Request, offset: int, who: str = Depends(owner)):
+    from . import media
+
+    m = _media_of(mid, who)
+    data = await request.body()
+    if len(data) > media.CHUNK * 2:
+        raise HTTPException(413, "Bo'lak juda katta")
+    try:
+        m = await run_in_threadpool(media.write_chunk, m, offset, data)
+    except IndexError as e:
+        return JSONResponse({"received": e.args[0]}, status_code=409)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    return {"received": m["received"]}
+
+
+@app.post("/api/media/{mid}/complete")
+async def media_complete(mid: str, who: str = Depends(owner)):
+    from . import media
+
+    m = _media_of(mid, who)
+    try:
+        m = await run_in_threadpool(media.complete, m)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    return media.public(m)
+
+
+# ---------- AI montaj (Claude Code CLI) ----------
+
+
+@app.get("/api/claude/status")
+async def claude_status(who: str = Depends(owner)):
+    from . import montage
+
+    return await run_in_threadpool(montage.claude_status, who)
+
+
+# ---- Har bir foydalanuvchining o'z Claude akkaunti (Anthropic API kaliti) ----
+
+
+# ---- Claude obunasi (Pro/Max) — konnektor orqali: foydalanuvchi o'z Claude'ida ishlaydi ----
+
+
+def _public_api() -> str:
+    return (os.getenv("PUBLIC_API_URL") or "").rstrip("/")
+
+
+@app.get("/api/connector")
+def connector_get(request: Request, who: str = Depends(owner)):
+    from . import connector
+
+    return {**connector.status(who), "base": (_public_api() or str(request.base_url).rstrip("/")) + "/mcp/"}
+
+
+@app.post("/api/connector")
+def connector_create(request: Request, who: str = Depends(owner)):
+    from . import connector
+
+    token = connector.create_token(who)
+    url = f"{_public_api() or str(request.base_url).rstrip('/')}/mcp/{token}/"
+    return {**connector.status(who), "url": url}
+
+
+@app.delete("/api/connector")
+def connector_delete(who: str = Depends(owner)):
+    from . import connector
+
+    connector.revoke(who)
+    return {"ok": True}
+
+
+@app.get("/api/claude/account")
+def claude_account_get(who: str = Depends(owner)):
+    from . import claude_account
+
+    return claude_account.public(who)
+
+
+@app.put("/api/claude/account")
+async def claude_account_put(request: Request, who: str = Depends(owner)):
+    from . import claude_account
+
+    j = await request.json()
+    if j.get("apiKey"):
+        try:
+            return await run_in_threadpool(claude_account.connect, who, str(j["apiKey"]), str(j.get("model") or ""))
+        except claude_account.KeyError_ as e:
+            raise HTTPException(422, str(e)) from e
+    if not claude_account.public(who)["connected"]:
+        raise HTTPException(422, "API kalit kerak")
+    return claude_account.set_model(who, str(j.get("model") or ""))
+
+
+@app.delete("/api/claude/account")
+def claude_account_delete(who: str = Depends(owner)):
+    from . import claude_account
+
+    claude_account.disconnect(who)
+    return {"ok": True}
+
+
+@app.post("/api/montage")
+async def montage_create(request: Request, who: str = Depends(owner)):
+    from . import montage
+
+    j = await request.json()
+    m = _media_of(str(j.get("mediaId", "")), who)
+    if not m["complete"]:
+        raise HTTPException(409, "Fayl hali to'liq yuklanmagan")
+    jid = montage.create(who, m, j.get("brief") or {})
+    return {"id": jid}
+
+
+def _job_of(jid: str, who: str):
+    from . import montage
+
+    try:
+        row = montage._row(jid) if montage.workdir(jid) else None
+    except KeyError:
+        row = None
+    if not row or row["owner"] != who:
+        raise HTTPException(404, "Vazifa topilmadi")
+    return row
+
+
+@app.get("/api/montage")
+def montage_list(who: str = Depends(owner)):
+    from . import montage
+
+    rows = db.get().execute("SELECT * FROM montage_jobs WHERE owner = ? ORDER BY created_at DESC LIMIT 30", (who,)).fetchall()
+    return [{k: v for k, v in montage.public(r).items() if k != "log"} for r in rows]
+
+
+@app.get("/api/montage/{jid}")
+def montage_get(jid: str, since: int = 0, who: str = Depends(owner)):
+    from . import montage
+
+    return montage.public(_job_of(jid, who), max(0, since))
+
+
+@app.post("/api/montage/{jid}/cancel")
+def montage_cancel(jid: str, who: str = Depends(owner)):
+    from . import montage
+
+    row = _job_of(jid, who)
+    if row["status"] in ("queued", "running"):
+        montage.cancel(jid)
+    return {"ok": True}
+
+
+FILES = {
+    "output.mp4": "video/mp4", "timeline.fcpxml": "application/xml", "timeline.edl": "text/plain", "captions.srt": "application/x-subrip", "plan.json": "application/json",
+    # muharrir (DaVinci uslubidagi timeline) uchun
+    "proxy.mp4": "video/mp4", "strip.jpg": "image/jpeg", "strip.json": "application/json", "peaks.json": "application/json",
+    "transcript.json": "application/json", "sheets.json": "application/json",
+}
+
+
+@app.get("/api/montage/{jid}/plan")
+def montage_plan(jid: str, who: str = Depends(owner)):
+    from . import montage
+
+    row = _job_of(jid, who)
+    montage.ensure_assets(jid, row["media_id"])
+    plan = montage.get_plan(jid)
+    if not plan:
+        raise HTTPException(404, "Reja hali tayyor emas")
+    from . import media
+
+    m = media.load(row["media_id"])
+    return {"plan": plan, "brief": json.loads(row["brief"] or "{}"), "probe": m["probe"], "filename": m["filename"], "editor": montage.editor_state(jid)}
+
+
+@app.put("/api/montage/{jid}/plan")
+async def montage_plan_save(jid: str, request: Request, who: str = Depends(owner)):
+    from . import montage
+
+    _job_of(jid, who)
+    if jid in montage._busy:
+        raise HTTPException(409, "Loyiha band (render yoki Claude ishlayapti)")
+    try:
+        plan = await run_in_threadpool(montage.save_plan, jid, (await request.json()).get("plan") or {})
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    return {"plan": plan, "editor": montage.editor_state(jid)}
+
+
+@app.post("/api/montage/{jid}/render")
+async def montage_rerender(jid: str, request: Request, who: str = Depends(owner)):
+    """Muharrirdagi timeline'ni qayta render (Deliver). Tana: {plan?, aspect?, quality?}."""
+    from . import montage
+
+    row = _job_of(jid, who)
+    if row["status"] in ("queued", "running"):
+        raise HTTPException(409, "Montaj hali tugamagan")
+    j = await request.json()
+    try:
+        montage.rerender(jid, j.get("plan"), j.get("aspect"), j.get("quality"))
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    except RuntimeError as e:
+        raise HTTPException(409, str(e)) from e
+    return {"ok": True}
+
+
+@app.post("/api/montage/{jid}/revise")
+async def montage_revise(jid: str, request: Request, who: str = Depends(owner)):
+    """Claude'ga timeline bo'yicha topshiriq: «hookni qisqartir», «3-bo'lakni olib tashla»…"""
+    from . import montage
+
+    row = _job_of(jid, who)
+    if row["status"] in ("queued", "running"):
+        raise HTTPException(409, "Montaj hali tugamagan")
+    text = str((await request.json()).get("instruction") or "").strip()
+    if not text:
+        raise HTTPException(422, "Topshiriq bo'sh")
+    try:
+        montage.revise(jid, text)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    except RuntimeError as e:
+        raise HTTPException(409, str(e)) from e
+    return {"ok": True}
+
+
+@app.get("/api/montage/{jid}/files/{name}")
+def montage_file(jid: str, name: str, download: bool = False, who: str = Depends(owner)):
+    from . import montage
+
+    _job_of(jid, who)
+    if name == "source":  # muharrir: proxy tayyor bo'lguncha asl video
+        p = montage._input(montage.workdir(jid))
+        if not p:
+            raise HTTPException(404, "Manba yo'q")
+        return FileResponse(p, media_type="video/mp4")
+    if name not in FILES:
+        raise HTTPException(404, "Fayl yo'q")
+    p = montage.workdir(jid) / name
+    if not p.exists():
+        raise HTTPException(404, "Fayl hali tayyor emas")
+    # FileResponse Range so'rovlarini qo'llaydi — brauzerda video o'tkazib ko'rish mumkin
+    return FileResponse(p, media_type=FILES[name], filename=name if download else None)
+
+
+@app.post("/api/montage/{jid}/publish")
+async def montage_publish(jid: str, request: Request, who: str = Depends(owner)):
+    """Tayyor montajni YouTube'ga yuklash. Tana: {ytId, body: videos resursi (+notifySubscribers)}."""
+    from . import montage, youtube
+
+    row = _job_of(jid, who)
+    if row["status"] != "done":
+        raise HTTPException(409, "Montaj hali tugamagan")
+    j = await request.json()
+    yt_id = own_channel(str(j.get("ytId", "")), who)
+    out = montage.workdir(jid) / "output.mp4"
+    vid = await run_in_threadpool(youtube.upload, yt_id, str(out), j.get("body") or {}, "video/mp4")
+    return {"id": vid}

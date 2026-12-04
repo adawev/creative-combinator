@@ -11,7 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Progress } from '@/components/ui/progress'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { DetailsForm, Field, Radio } from './details-form'
-import { blocking, emptyMeta, grabFrames, LANGUAGES, probeVideo, privacyLabel, runChecks, type Check as CheckT, type Privacy, type Probe, type VideoMeta } from '@/lib/studio'
+import { applyDefaults, blocking, defaultsKey, emptyMeta, grabFrames, LANGUAGES, probeVideo, privacyLabel, runChecks, type Check as CheckT, type Privacy, type Probe, type VideoMeta } from '@/lib/studio'
 import { addToSnapshot, saveToYouTube, type CaptionFile } from '@/lib/studio-actions'
 import { toLocalInput, tc } from '@/lib/format'
 import { useLibrary } from '@/lib/use-library'
@@ -19,11 +19,23 @@ import { uid, useStore } from '@/lib/store'
 import { uploadVideo } from '@/lib/youtube'
 import { cn } from '@/lib/utils'
 
-const STEPS = ['Tafsilotlar', 'Video elementlari', 'Tekshiruvlar', "Ko'rinish"] as const
+const STEPS = ['Tafsilotlar', 'Video elementlari', 'Tekshiruvlar', "Ko‘rinish"] as const
 
 type Up = { pct: number; id?: string; error?: string; startedAt: number }
 
-export function UploadWizard({ open, onOpenChange, channelId }: { open: boolean; onOpenChange: (o: boolean) => void; channelId?: string }) {
+export function UploadWizard({
+  open,
+  onOpenChange,
+  channelId,
+  initialFile,
+  initialMeta,
+}: {
+  open: boolean
+  onOpenChange: (o: boolean) => void
+  channelId?: string
+  initialFile?: File // masalan, AI montaj natijasi
+  initialMeta?: Partial<VideoMeta>
+}) {
   const { state, dispatch } = useStore()
   const navigate = useNavigate()
   const [chId, setChId] = useState(channelId ?? state.channels[0]?.id ?? '')
@@ -53,6 +65,19 @@ export function UploadWizard({ open, onOpenChange, channelId }: { open: boolean;
     if (channelId) setChId(channelId)
   }, [channelId])
 
+  // Tayyor fayl berilgan bo'lsa — darhol yuklashni boshlab, metama'lumotni to'ldiramiz
+  const seeded = useRef<File | null>(null)
+  useEffect(() => {
+    if (!open || !initialFile || seeded.current === initialFile || !channel) return
+    seeded.current = initialFile
+    start(initialFile).then(() => {
+      if (!initialMeta) return
+      const fayl = initialFile.name.replace(/\.[^.]+$/, '').slice(0, 100)
+      setMeta((m) => applyDefaults({ ...m, description: '', tags: [] }, state.uploadDefaults[defaultsKey(channel)], { fayl, kanal: channel.name, raqam: state.jobs.filter((j) => j.channelId === channel.id).length + 1 }, initialMeta))
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, initialFile, channel?.id])
+
   // Oyna yopilganda tozalash (yuklash fonda davom etadi — haqiqiy kanalda YouTube'da shaxsiy qoralama sifatida qoladi)
   const reset = () => {
     if (url) URL.revokeObjectURL(url)
@@ -73,7 +98,9 @@ export function UploadWizard({ open, onOpenChange, channelId }: { open: boolean;
     if (!channel) return toast.error('Avval kanal ulang')
     setFile(f)
     setUrl(URL.createObjectURL(f))
-    setMeta({ ...emptyMeta(f.name.replace(/\.[^.]+$/, '').slice(0, 100)) })
+    // Kanal andozalari (Studio → Andozalar) — YouTube'ning o'z "Upload defaults"i API orqali ishlamaydi
+    const fayl = f.name.replace(/\.[^.]+$/, '').slice(0, 100)
+    setMeta(applyDefaults(emptyMeta(fayl), state.uploadDefaults[defaultsKey(channel)], { fayl, kanal: channel.name, raqam: state.jobs.filter((j) => j.channelId === channel.id).length + 1 }))
     probeVideo(f).then(setProbe)
     grabFrames(f).then((fr) => {
       setFrames(fr)
@@ -252,10 +279,10 @@ export function UploadWizard({ open, onOpenChange, channelId }: { open: boolean;
           </div>
         ) : done ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-5 p-10 text-center">
-            <CheckCircle2 className="size-12 text-success" />
+            <CheckCircle2 className="size-12 text-success-ink" />
             <h3 className="font-heading text-2xl font-semibold">{done.label}</h3>
             {link && (
-              <div className="flex items-center gap-2 rounded-md border px-3 py-2 font-mono text-sm">
+              <div className="flex items-center gap-2 rounded-md border px-3 py-2 tabular-nums text-sm">
                 {link}
                 <Button variant="ghost" size="icon" className="size-7" aria-label="Havolani nusxalash" onClick={() => navigator.clipboard.writeText(link).then(() => toast('Nusxalandi'))}>
                   <Copy className="size-3.5" />
@@ -288,7 +315,7 @@ export function UploadWizard({ open, onOpenChange, channelId }: { open: boolean;
                     aria-current={step === i ? 'step' : undefined}
                     className={cn('flex items-center gap-2 rounded-md px-2 py-1 text-sm', step === i ? 'font-semibold' : 'text-muted-foreground hover:text-foreground')}
                   >
-                    <span className={cn('flex size-5 items-center justify-center rounded-full border text-[10px] font-mono', i < step && 'border-primary bg-primary text-primary-foreground', step === i && 'border-primary text-primary')}>
+                    <span className={cn('flex size-5 items-center justify-center rounded-full border text-[11px] tabular-nums', i < step && 'border-primary bg-primary text-primary-foreground', step === i && 'border-primary text-primary')}>
                       {i < step ? <Check className="size-3" /> : i + 1}
                     </span>
                     {s}
@@ -298,7 +325,8 @@ export function UploadWizard({ open, onOpenChange, channelId }: { open: boolean;
               ))}
             </nav>
 
-            <div className="grid min-h-0 flex-1 overflow-y-auto md:grid-cols-[1fr_300px]">
+            {/* Aylanadigan hudud klaviaturadan ham aylantiriladi (ichida fokuslanadigan element bo'lmagan bosqichlarda ham) */}
+            <div role="region" aria-label={STEPS[step]} tabIndex={0} className="grid min-h-0 flex-1 overflow-y-auto outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset md:grid-cols-[1fr_300px]">
               <div className="min-w-0 space-y-6 p-5 md:p-6">
                 {step === 0 && (
                   <>
@@ -324,7 +352,7 @@ export function UploadWizard({ open, onOpenChange, channelId }: { open: boolean;
                     {when === 'now' ? (
                       <div className="ml-7">
                         <Radio
-                          name="Ko'rinish"
+                          name="Ko‘rinish"
                           value={meta.privacy}
                           onChange={(v: Privacy) => setMeta({ ...meta, privacy: v })}
                           options={[
@@ -337,7 +365,7 @@ export function UploadWizard({ open, onOpenChange, channelId }: { open: boolean;
                     ) : (
                       <div className="ml-7 space-y-2">
                         <Field label="Ommaviy bo‘ladigan vaqt" hint={`Mahalliy vaqt (${Intl.DateTimeFormat().resolvedOptions().timeZone}). Shu paytgacha video shaxsiy bo‘ladi.`}>
-                          <Input type="datetime-local" value={at} min={toLocalInput(new Date())} onChange={(e) => setAt(e.target.value)} className="w-60 font-mono text-xs" aria-label="Chop etish vaqti" />
+                          <Input type="datetime-local" value={at} min={toLocalInput(new Date())} onChange={(e) => setAt(e.target.value)} className="w-60 tabular-nums text-xs" aria-label="Chop etish vaqti" />
                         </Field>
                       </div>
                     )}
@@ -362,13 +390,13 @@ export function UploadWizard({ open, onOpenChange, channelId }: { open: boolean;
                     <p className="text-xs text-muted-foreground">Video havolasi</p>
                     {link ? (
                       <div className="flex items-center gap-1">
-                        <span className="truncate font-mono text-xs">{link}</span>
+                        <span className="truncate tabular-nums text-xs">{link}</span>
                         <Button variant="ghost" size="icon" className="size-6" aria-label="Havolani nusxalash" onClick={() => navigator.clipboard.writeText(link).then(() => toast('Nusxalandi'))}>
                           <Copy className="size-3" />
                         </Button>
                       </div>
                     ) : (
-                      <p className="font-mono text-xs text-muted-foreground">{channel?.real ? 'yuklanmoqda…' : uploaded ? 'demo — havola yo‘q' : 'yuklanmoqda…'}</p>
+                      <p className="tabular-nums text-xs text-muted-foreground">{channel?.real ? 'yuklanmoqda…' : uploaded ? 'demo — havola yo‘q' : 'yuklanmoqda…'}</p>
                     )}
                   </div>
                   <div>
@@ -378,7 +406,7 @@ export function UploadWizard({ open, onOpenChange, channelId }: { open: boolean;
                   {probe && probe.duration > 0 && (
                     <div>
                       <p className="text-xs text-muted-foreground">Davomiylik · o‘lcham</p>
-                      <p className="font-mono text-xs">
+                      <p className="tabular-nums text-xs">
                         {tc(probe.duration)} · {probe.width}×{probe.height}
                       </p>
                     </div>
@@ -396,19 +424,19 @@ export function UploadWizard({ open, onOpenChange, channelId }: { open: boolean;
             <footer className="flex flex-wrap items-center gap-3 border-t px-5 py-3">
               <div className="flex min-w-0 flex-1 items-center gap-3 text-xs">
                 {up?.error ? (
-                  <span className="flex items-center gap-1.5 text-destructive">
+                  <span className="flex items-center gap-1.5 text-destructive-ink">
                     <XCircle className="size-4" /> {up.error}
                   </span>
                 ) : uploaded ? (
                   <span className="flex items-center gap-1.5">
-                    <CheckCircle2 className="size-4 text-success" /> Yuklandi · {blocking(checks) ? 'tekshiruvda xato bor' : 'tekshiruvlar tugadi'}
+                    <CheckCircle2 className="size-4 text-success-ink" /> Yuklandi · {blocking(checks) ? 'tekshiruvda xato bor' : 'tekshiruvlar tugadi'}
                   </span>
                 ) : (
                   <>
                     <Loader2 className="size-4 shrink-0 animate-spin" />
-                    <span className="shrink-0 font-mono tabular">Yuklanmoqda {Math.floor(up?.pct ?? 0)}%</span>
+                    <span className="shrink-0 tabular-nums">Yuklanmoqda {Math.floor(up?.pct ?? 0)}%</span>
                     {left !== null && <span className="text-muted-foreground">~{left} s qoldi</span>}
-                    <Progress value={up?.pct ?? 0} className="h-1 max-w-40" />
+                    <Progress value={up?.pct ?? 0} aria-label="Yuklash jarayoni" className="h-1 max-w-40" />
                   </>
                 )}
               </div>
@@ -484,9 +512,9 @@ function Elements({ caps, setCaps, videoId }: { caps: CaptionFile[]; setCaps: (c
             {caps.map((c) => (
               <li key={c.lang} className="flex items-center justify-between rounded-md bg-muted/50 px-3 py-1.5 text-sm">
                 <span>
-                  {c.name} <span className="font-mono text-xs text-muted-foreground">· {c.file.name}</span>
+                  {c.name} <span className="tabular-nums text-xs text-muted-foreground">· {c.file.name}</span>
                 </span>
-                <Button variant="ghost" size="icon" className="size-6" aria-label="O'chirish" onClick={() => setCaps(caps.filter((x) => x.lang !== c.lang))}>
+                <Button variant="ghost" size="icon" className="size-6" aria-label="O‘chirish" onClick={() => setCaps(caps.filter((x) => x.lang !== c.lang))}>
                   <X className="size-3.5" />
                 </Button>
               </li>
@@ -511,7 +539,7 @@ function Elements({ caps, setCaps, videoId }: { caps: CaptionFile[]; setCaps: (c
               </a>
             </Button>
           ) : (
-            <span className="font-mono text-[11px] text-muted-foreground">API’da yo‘q · yuklangach Studio’da</span>
+            <span className="tabular-nums text-xs text-muted-foreground">API’da yo‘q · yuklangach Studio’da</span>
           )}
         </div>
       ))}
@@ -521,14 +549,14 @@ function Elements({ caps, setCaps, videoId }: { caps: CaptionFile[]; setCaps: (c
 
 function Checks({ checks, up }: { checks: CheckT[]; up: Up | null }) {
   const icon = { ok: CheckCircle2, warn: AlertTriangle, error: XCircle, info: Info }
-  const tone = { ok: 'text-success', warn: 'text-warning', error: 'text-destructive', info: 'text-info' }
+  const tone = { ok: 'text-success-ink', warn: 'text-warning-ink', error: 'text-destructive-ink', info: 'text-info-ink' }
   return (
     <div className="space-y-5">
       <h3 className="font-heading text-xl font-semibold">Tekshiruvlar</h3>
       <p className="text-sm text-muted-foreground">Videongizni ko‘rinishi cheklanishi mumkin bo‘lgan muammolarga tekshiramiz. Xatolar tuzatilmaguncha chop etib bo‘lmaydi.</p>
       <ul className="divide-y rounded-lg border">
         <li className="flex items-center gap-3 px-4 py-3">
-          {up?.id ? <CheckCircle2 className="size-4 shrink-0 text-success" /> : up?.error ? <XCircle className="size-4 shrink-0 text-destructive" /> : <Loader2 className="size-4 shrink-0 animate-spin" />}
+          {up?.id ? <CheckCircle2 className="size-4 shrink-0 text-success-ink" /> : up?.error ? <XCircle className="size-4 shrink-0 text-destructive-ink" /> : <Loader2 className="size-4 shrink-0 animate-spin" />}
           <span className="flex-1 text-sm font-medium">Yuklash</span>
           <span className="text-xs text-muted-foreground">{up?.id ? 'Tayyor' : up?.error ?? `${Math.floor(up?.pct ?? 0)}%`}</span>
         </li>
@@ -538,7 +566,7 @@ function Checks({ checks, up }: { checks: CheckT[]; up: Up | null }) {
             <li key={c.id} className="flex items-center gap-3 px-4 py-3">
               <I className={cn('size-4 shrink-0', tone[c.level])} />
               <span className="flex-1 text-sm font-medium">{c.label}</span>
-              <span className={cn('max-w-[60%] text-right text-xs text-muted-foreground', c.level === 'error' && 'text-destructive')}>{c.note}</span>
+              <span className={cn('max-w-[60%] text-right text-xs text-muted-foreground', c.level === 'error' && 'text-destructive-ink')}>{c.note}</span>
             </li>
           )
         })}

@@ -45,7 +45,7 @@ export function PublishSettings({ value, onChange, count, subtitles }: { value: 
     <div className="space-y-4">
       <Row label="Kanal">
         <Select value={value.channelId} onValueChange={(v) => set('channelId', v)}>
-          <SelectTrigger className="w-44">
+          <SelectTrigger className="w-44" aria-label="Kanal">
             <SelectValue placeholder="Tanlang" />
           </SelectTrigger>
           <SelectContent>
@@ -60,12 +60,12 @@ export function PublishSettings({ value, onChange, count, subtitles }: { value: 
 
       {subtitles && (
         <Row label="Subtitr">
-          <Switch checked={value.subtitles} onCheckedChange={(v) => set('subtitles', v)} />
+          <Switch checked={value.subtitles} onCheckedChange={(v) => set('subtitles', v)} aria-label="Subtitr" />
         </Row>
       )}
 
-      <Row label="Ko'rinish">
-        <ToggleGroup type="single" variant="outline" size="sm" value={value.visibility} onValueChange={(v) => v && set('visibility', v as Visibility)}>
+      <Row label="Ko‘rinish">
+        <ToggleGroup type="single" variant="outline" size="sm" aria-label="Ko‘rinish" value={value.visibility} onValueChange={(v) => v && set('visibility', v as Visibility)}>
           <ToggleGroupItem value="public">Ommaviy</ToggleGroupItem>
           <ToggleGroupItem value="unlisted">Havola</ToggleGroupItem>
           <ToggleGroupItem value="private">Shaxsiy</ToggleGroupItem>
@@ -73,7 +73,7 @@ export function PublishSettings({ value, onChange, count, subtitles }: { value: 
       </Row>
 
       <Row label="Qachon">
-        <ToggleGroup type="single" variant="outline" size="sm" value={value.when} onValueChange={(v) => v && set('when', v as Publish['when'])}>
+        <ToggleGroup type="single" variant="outline" size="sm" aria-label="Qachon" value={value.when} onValueChange={(v) => v && set('when', v as Publish['when'])}>
           <ToggleGroupItem value="now">Hozir</ToggleGroupItem>
           <ToggleGroupItem value="later">Jadval</ToggleGroupItem>
         </ToggleGroup>
@@ -89,13 +89,13 @@ export function PublishSettings({ value, onChange, count, subtitles }: { value: 
               onChange={(e) => set('start', e.target.value)}
               aria-invalid={startInPast(value)}
               aria-label="Boshlanish vaqti"
-              className="w-52 font-mono text-xs"
+              className="w-52 tabular-nums text-xs"
             />
           </Row>
-          {startInPast(value) && <p className="text-right text-xs text-destructive">Vaqt kamida 5 daqiqa keyin bo'lsin</p>}
+          {startInPast(value) && <p className="text-right text-xs text-destructive-ink">Vaqt kamida 5 daqiqa keyin bo‘lsin</p>}
           {count > 1 && (
             <Row label="Oraliq">
-              <ToggleGroup type="single" variant="outline" size="sm" value={value.every} onValueChange={(v) => v && set('every', v as Publish['every'])}>
+              <ToggleGroup type="single" variant="outline" size="sm" aria-label="Oraliq" value={value.every} onValueChange={(v) => v && set('every', v as Publish['every'])}>
                 <ToggleGroupItem value="1">Har kuni</ToggleGroupItem>
                 <ToggleGroupItem value="2">2 kunda</ToggleGroupItem>
                 <ToggleGroupItem value="7">Haftada</ToggleGroupItem>

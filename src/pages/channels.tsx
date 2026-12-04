@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ExternalLink, Loader2, Plus, RefreshCw } from 'lucide-react'
+import { ExternalLink, Loader2, Plus, RefreshCw, Tv, Unlink } from 'lucide-react'
 import { toast } from 'sonner'
 import { Area, AreaChart } from 'recharts'
 import { Card, CardContent } from '@/components/ui/card'
@@ -14,7 +14,7 @@ import { useLibrary } from '@/lib/use-library'
 import { setSnapshot, uid, useStore, type Channel } from '@/lib/store'
 import { backendChannels, connectGoogle, mode, syncChannel, type RemoteChannel } from '@/lib/youtube'
 
-const cfg = { v: { label: "Ko'rish", color: 'var(--chart-1)' } } satisfies ChartConfig
+const cfg = { v: { label: "Ko‘rish", color: 'var(--chart-1)' } } satisfies ChartConfig
 
 function GoogleMark() {
   return (
@@ -127,6 +127,20 @@ export function Channels() {
         </Dialog>
       </PageHeader>
 
+      {state.channels.length === 0 && (
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-14 text-center">
+          <span className="grid size-11 place-items-center rounded-full bg-muted text-muted-foreground">
+            <Tv className="size-5" />
+          </span>
+          <div>
+            <p className="font-medium">Hali kanal ulanmagan</p>
+            <p className="mt-1 text-sm text-muted-foreground">YouTube kanalingizni ulang — yuklash, statistika va daromad shu yerda ko‘rinadi.</p>
+          </div>
+          <Button onClick={() => setOpen(true)}>
+            <Plus /> Kanal ulash
+          </Button>
+        </div>
+      )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {state.channels.map((c) => {
           const data = lib.byChannel[c.id]
@@ -149,9 +163,7 @@ export function Channels() {
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">{c.name}</p>
-                    <p className="truncate font-mono text-xs text-muted-foreground">
-                      {c.handle} · {c.real ? 'YouTube' : 'demo'}
-                    </p>
+                    <p className="truncate text-xs text-muted-foreground">{c.handle}</p>
                   </div>
                   {c.real && (
                     <Button variant="ghost" size="icon" aria-label="Sinxronlash" onClick={() => sync(c)} disabled={busy === c.id}>
@@ -160,31 +172,34 @@ export function Channels() {
                   )}
                   <Button
                     variant="ghost"
-                    size="sm"
+                    size="icon"
+                    aria-label={`${c.name} — kanalni uzish`}
+                    title="Kanalni uzish"
+                    className="text-muted-foreground hover:text-destructive-ink"
                     onClick={() => {
-                      setSnapshot(c.id, null)
                       dispatch({ type: 'removeChannel', id: c.id })
+                      toast(`${c.name} uzildi`, { action: { label: 'Qaytarish', onClick: () => dispatch({ type: 'addChannel', channel: c }) } })
                     }}
                   >
-                    Uzish
+                    <Unlink />
                   </Button>
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   {[
                     ['Obunachi', compact(c.subs)],
-                    ["Ko'rish · 30k", compact(s.views)],
-                    ['Daromad · 30k', money(s.revenue, currency, rate, { compact: true })],
+                    ["Ko‘rish, 30 kun", compact(s.views)],
+                    ['Daromad, 30 kun', money(s.revenue, currency, rate, { compact: true })],
                   ].map(([l, v]) => (
                     <div key={l} className="min-w-0">
-                      <p className="truncate text-[11px] text-muted-foreground">{l}</p>
+                      <p className="truncate text-xs text-muted-foreground">{l}</p>
                       <p className="truncate font-heading text-xl font-semibold tabular">{v}</p>
                     </div>
                   ))}
                 </div>
-                <div className="flex items-center justify-between font-mono text-[11px] text-muted-foreground">
+                <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
                   <span>{monetizationLabel[c.monetization]}</span>
-                  <span>
-                    {posted} joylandi · {s.views ? Math.round((s.platform / s.views) * 100) : 0}% platforma
+                  <span className="tabular-nums">
+                    Platformadan {s.views ? Math.round((s.platform / s.views) * 100) : 0}% · {posted} ta joylangan
                   </span>
                 </div>
                 {c.ytId && (
@@ -205,15 +220,6 @@ export function Channels() {
           )
         })}
 
-        <button
-          onClick={() => setOpen(true)}
-          className="hatch flex min-h-52 flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <span className="flex size-10 items-center justify-center rounded-full border bg-background">
-            <Plus className="size-4" />
-          </span>
-          Kanal ulash
-        </button>
       </div>
     </div>
   )

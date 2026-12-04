@@ -33,13 +33,13 @@ const Tile = memo(function Tile({ v, size, heat, onOpen }: { v: Video; size: Siz
       title={`${v.title} · ${compact(v.views)}`}
       className="group relative aspect-[9/16] w-full overflow-hidden rounded-[3px] bg-muted outline-offset-2 focus-visible:outline-2 focus-visible:outline-foreground"
     >
-      {v.thumb ? <img src={v.thumb} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" /> : <FrameArt seed={seedOf(v.id) % 997} vertical />}
+      {v.thumb ? <img src={v.thumb} alt="" loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]" /> : <FrameArt seed={seedOf(v.id) % 997} vertical />}
       {heat !== null && <div className="absolute inset-0 bg-black" style={{ opacity: 0.82 - heat * 0.82 }} />}
-      {v.source === 'platform' && <span className="absolute top-1 left-1 size-2 rounded-full bg-primary ring-2 ring-white/80" aria-label="Platforma orqali" />}
+      {v.source === 'platform' && <span className="absolute top-1 left-1 size-2 rounded-full bg-primary ring-2 ring-white/80" role="img" aria-label="Platforma orqali" />}
       {!small && (
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-1.5 pt-6 pb-1 text-left text-white">
-          <span className="block font-mono text-[10px] leading-none tabular">{compact(v.views)}</span>
-          {size === 'l' && <span className="mt-1 line-clamp-2 block text-[11px] leading-tight font-medium">{v.title}</span>}
+          <span className="block tabular-nums text-[11px] leading-none">{compact(v.views)}</span>
+          {size === 'l' && <span className="mt-1 line-clamp-2 block text-xs leading-tight font-medium">{v.title}</span>}
         </div>
       )}
       <div className="pointer-events-none absolute inset-0 ring-foreground transition group-hover:ring-2" />
@@ -143,14 +143,14 @@ export function Wall() {
         <div className="grid grid-cols-2 divide-x md:grid-cols-4">
           {[
             ['Videolar', list.length.toLocaleString('ru-RU')],
-            ["Ko'rishlar", compact(Math.round(totals.views + live))],
+            ["Ko‘rishlar", compact(Math.round(totals.views + live))],
             ['Platforma orqali', `${totals.platform.toLocaleString('ru-RU')} ta`],
             ['Daromad', money(totals.revenue, currency, rate, { compact: true })],
           ].map(([l, v], i) => (
             <div key={l} className={cn('p-4', i > 1 && 'border-t md:border-t-0')}>
               <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 {l}
-                {i === 1 && <span className="size-1.5 animate-pulse rounded-full bg-destructive" aria-label="jonli" />}
+                {i === 1 && <span className="size-1.5 animate-pulse rounded-full bg-destructive" role="img" aria-label="jonli" />}
               </p>
               <p className="mt-1 font-heading text-2xl font-semibold tabular">{v}</p>
             </div>
@@ -175,8 +175,8 @@ export function Wall() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="new">Yangilari</SelectItem>
-            <SelectItem value="views">Ko'p ko'rilgan</SelectItem>
-            <SelectItem value="revenue">Ko'p daromad</SelectItem>
+            <SelectItem value="views">Ko‘p ko‘rilgan</SelectItem>
+            <SelectItem value="revenue">Ko‘p daromad</SelectItem>
           </SelectContent>
         </Select>
         <div className="ml-auto flex items-center gap-2">
@@ -186,17 +186,17 @@ export function Wall() {
           <Button variant="outline" size="sm" onClick={() => setAuto((a) => !a)} aria-pressed={auto}>
             {auto ? <Pause /> : <Play />} Avtopilot
           </Button>
-          <ToggleGroup type="single" variant="outline" size="sm" value={size} onValueChange={(v) => v && setSize(v as Size)} aria-label="O'lcham">
-            <ToggleGroupItem value="xs" className="font-mono">
+          <ToggleGroup type="single" variant="outline" size="sm" value={size} onValueChange={(v) => v && setSize(v as Size)} aria-label="O‘lcham">
+            <ToggleGroupItem value="xs" className="tabular-nums">
               XS
             </ToggleGroupItem>
-            <ToggleGroupItem value="s" className="font-mono">
+            <ToggleGroupItem value="s" className="tabular-nums">
               S
             </ToggleGroupItem>
-            <ToggleGroupItem value="m" className="font-mono">
+            <ToggleGroupItem value="m" className="tabular-nums">
               M
             </ToggleGroupItem>
-            <ToggleGroupItem value="l" className="font-mono">
+            <ToggleGroupItem value="l" className="tabular-nums">
               L
             </ToggleGroupItem>
           </ToggleGroup>
@@ -233,7 +233,7 @@ export function Wall() {
                     ['Turi', open.kind === 'short' ? 'Shorts' : 'Uzun video'],
                     ['Davomiylik', tc(open.duration)],
                     ['Chiqqan', dayMonth(new Date(open.publishedAt))],
-                    ["Ko'rish", compact(open.views)],
+                    ["Ko‘rish", compact(open.views)],
                     ['Layk', compact(open.likes)],
                     ['Izoh', compact(open.comments)],
                     ['Tomosha soati', compact(Math.round(open.watchHours))],
@@ -242,8 +242,8 @@ export function Wall() {
                     ['Salohiyat', money(open.potential, currency, rate)],
                   ].map(([k, v]) => (
                     <div key={k} className="min-w-0">
-                      <dt className="text-[11px] text-muted-foreground">{k}</dt>
-                      <dd className="truncate font-mono text-xs tabular">{v}</dd>
+                      <dt className="text-xs text-muted-foreground">{k}</dt>
+                      <dd className="truncate tabular-nums text-xs">{v}</dd>
                     </div>
                   ))}
                 </dl>
@@ -251,7 +251,7 @@ export function Wall() {
               {open.ytId && (
                 <Button asChild variant="outline" className="w-full">
                   <a href={`https://studio.youtube.com/video/${open.ytId}/analytics`} target="_blank" rel="noreferrer">
-                    <ExternalLink /> YouTube Studio'da ochish
+                    <ExternalLink /> YouTube Studio’da ochish
                   </a>
                 </Button>
               )}

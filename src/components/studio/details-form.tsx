@@ -13,15 +13,15 @@ import { cn } from '@/lib/utils'
 
 // ---------- Kichik umumiy bo'laklar ----------
 
-export function Field({ label, hint, children, error, count }: { label: string; hint?: React.ReactNode; children: React.ReactNode; error?: string; count?: string }) {
+export function Field({ label, hint, children, error, count, over }: { label: string; hint?: React.ReactNode; children: React.ReactNode; error?: string; count?: string; over?: boolean }) {
   return (
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between gap-3">
         <Label className="text-sm font-medium">{label}</Label>
-        {count && <span className={cn('font-mono text-[11px] text-muted-foreground', error && 'text-destructive')}>{count}</span>}
+        {count && <span className={cn('tabular-nums text-xs text-muted-foreground', (error || over) && 'text-destructive-ink')}>{count}</span>}
       </div>
       {children}
-      {error ? <p className="text-xs text-destructive">{error}</p> : hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+      {error ? <p className="text-xs text-destructive-ink">{error}</p> : hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
     </div>
   )
 }
@@ -36,7 +36,7 @@ export function Radio<T extends string>({ value, onChange, options, name }: { va
           role="radio"
           aria-checked={value === v}
           onClick={() => onChange(v)}
-          className={cn('flex w-full items-start gap-3 rounded-md border px-3 py-2.5 text-left transition-colors hover:bg-muted/50', value === v && 'border-primary bg-primary/5')}
+          className={cn('interactive flex w-full items-start gap-3 rounded-md border px-3 py-2.5 text-left', value === v && 'border-primary bg-primary/5')}
         >
           <span className={cn('mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border', value === v && 'border-primary')}>
             {value === v && <span className="size-2 rounded-full bg-primary" />}
@@ -141,11 +141,11 @@ export function DetailsForm({
         <Area rows={2} value={value.title} aria-invalid={!!titleErr} onChange={(e) => set('title', e.target.value)} placeholder="Videongiz haqida qisqa sarlavha" />
       </Field>
 
-      <Field label="Tavsif" count={`${descBytes}/5000`} error={descBytes > 5000 || badChars(value.description) ? '5000 baytgacha, < va > bo‘lmasin' : undefined} hint="00:00 bilan boshlangan vaqt belgilari — avtomatik bo'limlar (chapters)">
+      <Field label="Tavsif" count={`${descBytes}/5000`} error={descBytes > 5000 || badChars(value.description) ? '5000 baytgacha, < va > bo‘lmasin' : undefined} hint="00:00 bilan boshlangan vaqt belgilari — avtomatik bo‘limlar (chapters)">
         <Area rows={6} value={value.description} onChange={(e) => set('description', e.target.value)} placeholder="Tomoshabinlarga video haqida aytib bering" />
       </Field>
 
-      <Field label="Muqova" hint="Ko'zni tortadigan rasm tanlang yoki yuklang. 1280×720, 2 MB gacha.">
+      <Field label="Muqova" hint="Ko‘zni tortadigan rasm tanlang yoki yuklang. 1280×720, 2 MB gacha.">
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -167,11 +167,11 @@ export function DetailsForm({
               <img src={src} alt="" className="size-full object-cover" />
             </button>
           ))}
-          {!options.length && <div className="hatch flex aspect-video w-36 items-center justify-center rounded-md border text-[11px] text-muted-foreground">Kadrlar…</div>}
+          {!options.length && <div className="hatch flex aspect-video w-36 items-center justify-center rounded-md border text-xs text-muted-foreground">Kadrlar…</div>}
         </div>
       </Field>
 
-      <Field label="Pleylistlar" hint="Videoni pleylistga qo'shish tomoshabinga keyingi videoni topishga yordam beradi.">
+      <Field label="Pleylistlar" hint="Videoni pleylistga qo‘shish tomoshabinga keyingi videoni topishga yordam beradi.">
         <div className="space-y-1.5 rounded-md border p-2">
           {pls.loading && <p className="p-1 text-xs text-muted-foreground">Yuklanmoqda…</p>}
           {pls.list.map((p) => (
@@ -181,7 +181,7 @@ export function DetailsForm({
                 onCheckedChange={(c) => set('playlistIds', c ? [...value.playlistIds, p.id] : value.playlistIds.filter((x) => x !== p.id))}
               />
               <span className="flex-1 truncate">{p.title}</span>
-              <span className="font-mono text-[11px] text-muted-foreground">{p.count}</span>
+              <span className="tabular-nums text-xs text-muted-foreground">{p.count}</span>
             </label>
           ))}
           <form
@@ -207,7 +207,7 @@ export function DetailsForm({
         </div>
       </Field>
 
-      <Field label="Auditoriya" hint="Qonun bo'yicha (COPPA va boshqalar) har bir video uchun belgilash majburiy.">
+      <Field label="Auditoriya" hint="Qonun bo‘yicha (COPPA va boshqalar) har bir video uchun belgilash majburiy.">
         <p className="text-sm text-muted-foreground">Bu video bolalar uchun mo‘ljallanganmi? (majburiy)</p>
         <Radio
           name="Auditoriya"
@@ -215,7 +215,7 @@ export function DetailsForm({
           onChange={(v) => set('madeForKids', v === 'yes')}
           options={[
             ['yes', 'Ha, bolalar uchun'],
-            ['no', "Yo'q, bolalar uchun emas"],
+            ['no', "Yo‘q, bolalar uchun emas"],
           ]}
         />
         <p className="text-xs text-muted-foreground">
@@ -232,35 +232,35 @@ export function DetailsForm({
       </Field>
 
       <button type="button" onClick={() => setMore((m) => !m)} className="flex items-center gap-1 text-sm font-medium" aria-expanded={more}>
-        {more ? "Kamroq ko'rsatish" : "Ko'proq ko'rsatish"} <ChevronDown className={cn('size-4 transition', more && 'rotate-180')} />
+        {more ? "Kamroq ko‘rsatish" : "Ko‘proq ko‘rsatish"} <ChevronDown className={cn('size-4 transition', more && 'rotate-180')} />
       </button>
 
       {more && (
         <div className="space-y-6">
-          <Field label="Pullik reklama" hint="Videoda homiylik, mahsulot joylashuvi yoki pullik integratsiya bo'lsa — tomoshabinga oshkor qilinadi.">
+          <Field label="Pullik reklama" hint="Videoda homiylik, mahsulot joylashuvi yoki pullik integratsiya bo‘lsa — tomoshabinga oshkor qilinadi.">
             <label className="flex items-center gap-2 text-sm">
               <Checkbox checked={value.paidPromotion} onCheckedChange={(c) => set('paidPromotion', !!c)} /> Videoda pullik reklama bor
             </label>
           </Field>
 
-          <Field label="O'zgartirilgan kontent" hint="Real odam, joy yoki voqeani AI bilan realistik o'zgartirgan/yaratgan bo'lsangiz — “Ha”.">
+          <Field label="O‘zgartirilgan kontent" hint="Real odam, joy yoki voqeani AI bilan realistik o‘zgartirgan/yaratgan bo‘lsangiz — “Ha”.">
             <Radio
-              name="O'zgartirilgan kontent"
+              name="O‘zgartirilgan kontent"
               value={value.synthetic === null ? null : value.synthetic ? 'yes' : 'no'}
               onChange={(v) => set('synthetic', v === 'yes')}
               options={[
                 ['yes', 'Ha'],
-                ['no', "Yo'q"],
+                ['no', "Yo‘q"],
               ]}
             />
           </Field>
 
-          <Field label="Teglar" count={`${tLen}/500`} error={tLen > 500 ? '500 belgidan oshdi' : undefined} hint="Vergul bilan ajrating. Imlo xatolari ko'p uchraydigan so'zlar uchun foydali.">
+          <Field label="Teglar" count={`${tLen}/500`} error={tLen > 500 ? '500 belgidan oshdi' : undefined} hint="Vergul bilan ajrating. Imlo xatolari ko‘p uchraydigan so‘zlar uchun foydali.">
             <div className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-md border px-2 py-1.5">
               {value.tags.map((t) => (
                 <span key={t} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs">
                   {t}
-                  <button type="button" aria-label={`${t} tegini o'chirish`} onClick={() => set('tags', value.tags.filter((x) => x !== t))}>
+                  <button type="button" aria-label={`${t} tegini o‘chirish`} onClick={() => set('tags', value.tags.filter((x) => x !== t))}>
                     <X className="size-3" />
                   </button>
                 </span>
@@ -276,7 +276,7 @@ export function DetailsForm({
                 }}
                 onBlur={() => tag && addTags(tag)}
                 placeholder={value.tags.length ? '' : 'Teg qo‘shish'}
-                aria-label="Teg qo'shish"
+                aria-label="Teg qo‘shish"
                 className="min-w-24 flex-1 bg-transparent text-sm outline-none"
               />
             </div>
@@ -285,7 +285,7 @@ export function DetailsForm({
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Video tili">
               <Select value={value.language} onValueChange={(v) => set('language', v)}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger aria-label="Video tili" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -299,7 +299,7 @@ export function DetailsForm({
             </Field>
             <Field label="Kategoriya">
               <Select value={value.categoryId} onValueChange={(v) => set('categoryId', v)}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger aria-label="Kategoriya" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -312,11 +312,11 @@ export function DetailsForm({
               </Select>
             </Field>
             <Field label="Yozib olingan sana">
-              <Input type="date" value={value.recordingDate ?? ''} max={new Date().toISOString().slice(0, 10)} onChange={(e) => set('recordingDate', e.target.value || undefined)} className="font-mono text-xs" />
+              <Input type="date" value={value.recordingDate ?? ''} max={new Date().toISOString().slice(0, 10)} onChange={(e) => set('recordingDate', e.target.value || undefined)} className="tabular-nums text-xs" />
             </Field>
             <Field label="Litsenziya">
               <Select value={value.license} onValueChange={(v) => set('license', v as VideoMeta['license'])}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger aria-label="Litsenziya" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -341,13 +341,13 @@ export function DetailsForm({
               {Object.entries(value.localizations).map(([lang, l]) => (
                 <div key={lang} className="space-y-1.5 rounded-md border p-3">
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-xs">{LANGUAGES.find(([k]) => k === lang)?.[1] ?? lang}</span>
+                    <span className="tabular-nums text-xs">{LANGUAGES.find(([k]) => k === lang)?.[1] ?? lang}</span>
                     <Button
                       type="button"
                       variant="ghost"
                       size="icon"
                       className="size-6"
-                      aria-label="Tarjimani o'chirish"
+                      aria-label="Tarjimani o‘chirish"
                       onClick={() => {
                         const { [lang]: _, ...rest } = value.localizations
                         set('localizations', rest)

@@ -53,7 +53,7 @@ export function CurrencyToggle() {
       aria-label="Valyuta"
     >
       <ToggleGroupItem value="USD">$</ToggleGroupItem>
-      <ToggleGroupItem value="UZS">so'm</ToggleGroupItem>
+      <ToggleGroupItem value="UZS">so‘m</ToggleGroupItem>
     </ToggleGroup>
   )
 }
@@ -63,7 +63,7 @@ export function Kpi({ label, value, sub, className }: { label: string; value: Re
     <div className={cn('min-w-0 p-5', className)}>
       <p className="truncate text-xs text-muted-foreground">{label}</p>
       <p className="mt-2 truncate font-heading text-2xl font-semibold tabular md:text-3xl">{value}</p>
-      {sub && <p className="mt-1 truncate font-mono text-[11px] text-muted-foreground">{sub}</p>}
+      {sub && <p className="mt-1 truncate tabular-nums text-xs text-muted-foreground">{sub}</p>}
     </div>
   )
 }
@@ -72,8 +72,8 @@ export function Delta({ now, prev }: { now: number; prev: number }) {
   if (!prev) return <span>—</span>
   const d = ((now - prev) / prev) * 100
   return (
-    <span className={d >= 0 ? 'text-success' : 'text-destructive'}>
-      {d >= 0 ? '↑' : '↓'} {Math.abs(d).toFixed(1)}% avvalgi davrga
+    <span className={d >= 0 ? 'text-success-ink' : 'text-destructive-ink'} title="Avvalgi davrga nisbatan">
+      {d >= 0 ? '↑' : '↓'} {Math.abs(d).toFixed(1)}%<span className="sr-only"> avvalgi davrga nisbatan</span>
     </span>
   )
 }

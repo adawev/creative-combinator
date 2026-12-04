@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { ArrowUpRight, Scissors } from 'lucide-react'
+import { Scissors } from 'lucide-react'
 import { Area, AreaChart, CartesianGrid, XAxis } from 'recharts'
 import { Card, CardContent, CardHeader, CardTitle, CardAction } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -14,7 +14,7 @@ import { useLibrary } from '@/lib/use-library'
 import { sumDays } from '@/lib/library'
 import { money } from '@/lib/money'
 
-const chartConfig = { views: { label: "Ko'rishlar", color: 'var(--chart-1)' } } satisfies ChartConfig
+const chartConfig = { views: { label: "Ko‘rishlar", color: 'var(--chart-1)' } } satisfies ChartConfig
 
 export function Home() {
   const { state } = useStore()
@@ -35,7 +35,7 @@ export function Home() {
     .slice(0, 6)
 
   const kpis = [
-    { label: "Ko'rishlar · 30 kun", value: compact(s30.views) },
+    { label: "Ko‘rishlar · 30 kun", value: compact(s30.views) },
     { label: 'Daromad · 30 kun', value: money(s30.revenue, currency, rate, { compact: true }) },
     { label: 'Obunachilar', value: compact(state.channels.reduce((s, c) => s + c.subs, 0)) },
     { label: 'Navbatda', value: state.jobs.filter((j) => j.status !== 'done' && j.status !== 'failed').length },
@@ -50,12 +50,11 @@ export function Home() {
         {live ? (
           <div className="p-5 md:p-6">
             <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="mb-1 font-mono text-[11px] tracking-wider text-muted-foreground uppercase">Hozir</p>
-                <h2 className="truncate text-xl font-semibold md:text-2xl">{live.title}</h2>
-              </div>
+              <h2 className="min-w-0 truncate text-xl font-semibold md:text-2xl" title={live.title}>
+                {live.title}
+              </h2>
               <div className="flex items-center gap-3">
-                <span className="font-mono text-xs text-muted-foreground tabular">
+                <span className="text-xs text-muted-foreground tabular-nums">
                   {tc((live.progress / 100) * live.duration)} / {tc(live.duration)}
                 </span>
                 <StatusBadge status={live.status} />
@@ -64,11 +63,11 @@ export function Home() {
             <Timeline duration={live.duration} clips={live.clips ?? []} playhead={live.progress / 100} scanning={live.status === 'analyzing'} />
             <div className="mt-4 flex items-center justify-between text-sm">
               <span className="text-muted-foreground">
-                <span className="font-mono text-foreground tabular">{live.clips?.length ?? 0}</span> ta shorts
+                <span className="text-foreground tabular-nums">{live.clips?.length ?? 0}</span> ta shorts
               </span>
               <Button asChild variant="ghost" size="sm">
                 <Link to="/navbat">
-                  Navbat <ArrowUpRight />
+                  Navbatni ochish
                 </Link>
               </Button>
             </div>
@@ -76,11 +75,12 @@ export function Home() {
         ) : (
           <div className="flex flex-col items-start gap-4 p-6 md:flex-row md:items-center">
             <div className="flex-1">
-              <h2 className="text-xl font-semibold">Uzun video → Shorts</h2>
+              <h2 className="text-xl font-semibold">Uzun videodan Shorts yasang</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Video yuklang — eng kuchli lahzalar vertikal kliplarga aylanadi.</p>
             </div>
             <Button asChild>
               <Link to="/shorts">
-                <Scissors /> Boshlash
+                <Scissors /> Video tanlash
               </Link>
             </Button>
           </div>
@@ -100,7 +100,7 @@ export function Home() {
           <CardHeader>
             <CardTitle>
               <Link to="/studio/statistika" className="underline-offset-4 hover:underline">
-                Ko'rishlar
+                Ko‘rishlar
               </Link>
             </CardTitle>
             <CardAction>
@@ -121,7 +121,7 @@ export function Home() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid vertical={false} strokeDasharray="2 4" />
-                <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} minTickGap={40} className="font-mono" />
+                <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} minTickGap={40} className="tabular-nums" />
                 <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="line" />} />
                 <Area isAnimationActive={false} dataKey="views" type="monotone" stroke="var(--color-views)" strokeWidth={1.5} fill="url(#fillViews)" />
               </AreaChart>
@@ -144,11 +144,11 @@ export function Home() {
                 <Thumb job={j} className="w-16" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{j.title}</p>
-                  <p className="font-mono text-xs text-muted-foreground">{when(j.at!)}</p>
+                  <p className="tabular-nums text-xs text-muted-foreground">{when(j.at!)}</p>
                 </div>
               </div>
             ))}
-            {next.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">Jadval bo'sh</p>}
+            {next.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">Jadval bo‘sh</p>}
           </CardContent>
         </Card>
       </div>
@@ -156,7 +156,7 @@ export function Home() {
       {recentClips.length > 0 && (
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold">So'nggi shorts</h2>
+            <h2 className="text-lg font-semibold">So‘nggi shorts</h2>
             <Button asChild variant="ghost" size="sm">
               <Link to="/navbat">Hammasi</Link>
             </Button>

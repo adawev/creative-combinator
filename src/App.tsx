@@ -22,6 +22,9 @@ const StudioContent = lazy(() => import('@/pages/studio').then((m) => ({ default
 const StudioComments = lazy(() => import('@/pages/studio').then((m) => ({ default: m.StudioComments })))
 const StudioSubtitles = lazy(() => import('@/pages/studio').then((m) => ({ default: m.StudioSubtitles })))
 const StudioVideo = lazy(() => import('@/pages/studio-video').then((m) => ({ default: m.StudioVideo })))
+const Montage = lazy(() => import('@/pages/montage').then((m) => ({ default: m.Montage })))
+const UploadDefaultsPage = lazy(() => import('@/pages/upload-defaults').then((m) => ({ default: m.UploadDefaultsPage })))
+const Editor = lazy(() => import('@/pages/editor').then((m) => ({ default: m.Editor })))
 const Settings = lazy(() => import('@/pages/settings').then((m) => ({ default: m.Settings })))
 
 export const titles: Record<string, string> = {
@@ -37,8 +40,10 @@ export const titles: Record<string, string> = {
   '/studio/izohlar': 'Studio · Izohlar',
   '/studio/subtitrlar': 'Studio · Subtitrlar',
   '/studio/daromad': 'Studio · Daromad',
+  '/studio/andozalar': 'Studio · Yuklash andozalari',
   '/devor': 'Video devor',
   '/sozlamalar': 'Sozlamalar',
+  '/montaj': 'AI montaj',
 }
 
 function Topbar() {
@@ -51,10 +56,17 @@ function Topbar() {
   return (
     <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 rounded-t-xl border-b bg-background/85 px-4 backdrop-blur">
       <SidebarTrigger className="-ml-1" aria-label="Menyu" />
-      <Separator orientation="vertical" className="mr-1 data-[orientation=vertical]:h-4" />
-      <span className="text-sm text-muted-foreground">{titles[pathname] ?? (pathname.startsWith('/studio/video') ? 'Studio · Video' : '')}</span>
+      {/* H1 bilan takrorlanmasligi uchun faqat ichki bo'limlarda (Studio) kontekst ko'rsatiladi */}
+      {pathname.startsWith('/studio/') && (
+        <>
+          <Separator orientation="vertical" className="mr-1 data-vertical:h-4 data-vertical:self-center" />
+          <Link to="/studio" className="-mx-1 rounded-sm px-1 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground">
+            Studio
+          </Link>
+        </>
+      )}
       {pathname !== '/shorts' && (
-        <Button asChild size="sm" className="ml-auto">
+        <Button asChild size="sm" variant="outline" className="ml-auto">
           <Link to="/shorts">
             <Plus /> Yangi shorts
           </Link>
@@ -101,7 +113,11 @@ function Page({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
   return (
     <Boundary resetKey={pathname}>
-      <Suspense fallback={<Loading />}>{children}</Suspense>
+      <Suspense fallback={<Loading />}>
+        <div key={pathname} className="page-in">
+          {children}
+        </div>
+      </Suspense>
     </Boundary>
   )
 }
@@ -109,8 +125,8 @@ function Page({ children }: { children: ReactNode }) {
 function NotFound() {
   return (
     <div className="flex min-h-80 flex-col items-center justify-center gap-4 text-center">
-      <p className="font-mono text-sm text-muted-foreground">404</p>
-      <h1 className="text-3xl font-semibold">Sahifa topilmadi</h1>
+      <h1 className="text-2xl font-semibold">Sahifa topilmadi</h1>
+      <p className="text-sm text-muted-foreground">Havola eskirgan yoki manzil xato yozilgan.</p>
       <Button asChild variant="outline">
         <Link to="/">Bosh sahifa</Link>
       </Button>
@@ -121,11 +137,33 @@ function NotFound() {
 export function App() {
   return (
     <HashRouter>
+      <Routes>
+        {/* Muharrir — to'liq ekran, menyusiz (Resolve kabi) */}
+        <Route
+          path="/montaj/editor/:id"
+          element={
+            <Page>
+              <Editor />
+            </Page>
+          }
+        />
+        <Route path="*" element={<Shell />} />
+      </Routes>
+    </HashRouter>
+  )
+}
+
+function Shell() {
+  return (
+    <>
+      <a href="#content" onClick={(e) => (e.preventDefault(), document.getElementById('content')?.focus())} className="sr-only z-50 rounded-md bg-primary px-3 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
+        Asosiy qismga o‘tish
+      </a>
       <SidebarProvider>
         <AppSidebar />
         <SidebarInset>
           <Topbar />
-          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-8 md:py-10">
+          <div id="content" tabIndex={-1} className="mx-auto outline-none w-full max-w-6xl flex-1 px-4 py-6 md:px-8 md:py-10">
             <Page>
               <Routes>
                 <Route path="/" element={<Home />} />
@@ -140,17 +178,19 @@ export function App() {
                 <Route path="/studio/izohlar" element={<StudioComments />} />
                 <Route path="/studio/subtitrlar" element={<StudioSubtitles />} />
                 <Route path="/studio/daromad" element={<Revenue />} />
+                <Route path="/studio/andozalar" element={<UploadDefaultsPage />} />
                 <Route path="/studio/video/:id" element={<StudioVideo />} />
                 <Route path="/statistika" element={<Navigate to="/studio/statistika" replace />} />
                 <Route path="/daromad" element={<Navigate to="/studio/daromad" replace />} />
                 <Route path="/devor" element={<Wall />} />
+                <Route path="/montaj" element={<Montage />} />
                 <Route path="/sozlamalar" element={<Settings />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Page>
-          </main>
+          </div>
         </SidebarInset>
       </SidebarProvider>
-    </HashRouter>
+    </>
   )
 }

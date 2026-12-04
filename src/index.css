@@ -32,6 +32,11 @@
     --color-success: var(--success);
     --color-warning: var(--warning);
     --color-info: var(--info);
+    /* matn uchun (WCAG AA ≥4.5 oq va och fonda); to'ldirish uchun asosiy tokenlar qoladi */
+    --color-success-ink: var(--success-ink);
+    --color-warning-ink: var(--warning-ink);
+    --color-info-ink: var(--info-ink);
+    --color-destructive-ink: var(--destructive-ink);
     --color-accent-foreground: var(--accent-foreground);
     --color-accent: var(--accent);
     --color-muted-foreground: var(--muted-foreground);
@@ -40,6 +45,8 @@
     --color-secondary: var(--secondary);
     --color-primary-foreground: var(--primary-foreground);
     --color-primary: var(--primary);
+    /* Asosiy tugma hover'i: matn bilan kontrast kamaymasin (primary/80 — 4.3:1, AA dan past) — matn rangiga qarama-qarshi tomonga suriladi */
+    --color-primary-hover: color-mix(in oklab, var(--primary) 88%, var(--foreground));
     --color-popover-foreground: var(--popover-foreground);
     --color-popover: var(--popover);
     --color-card-foreground: var(--card-foreground);
@@ -67,13 +74,17 @@
     --secondary: oklch(0.97 0 0);
     --secondary-foreground: oklch(0.205 0 0);
     --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
+    --muted-foreground: oklch(0.51 0 0);
     --accent: oklch(0.96 0.03 285);
     --accent-foreground: oklch(0.32 0.14 285);
     --destructive: #dc3c3d;
     --success: #0a8a1e;
     --warning: #c98a00;
     --info: #257de0;
+    --success-ink: #077318;
+    --warning-ink: #8a5c00;
+    --info-ink: #1a63b5;
+    --destructive-ink: #c02f30;
     --border: oklch(0.922 0 0);
     --input: oklch(0.922 0 0);
     --ring: #8b75f0;
@@ -113,6 +124,10 @@
     --success: #0aac23;
     --warning: #fbb315;
     --info: #338ced;
+    --success-ink: #3dd068;
+    --warning-ink: #fbb315;
+    --info-ink: #5aa2f2;
+    --destructive-ink: #f07a7b;
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 15%);
     --ring: #7a66e0;
@@ -163,6 +178,20 @@
   h1, h2, h3 { font-family: var(--font-heading); letter-spacing: -0.02em; }
   .tabular { font-variant-numeric: tabular-nums; }
 }
+/* Bosiladigan kartalar/plitkalar: hover — chegara va soya, bosish — kichik siqilish. Statik kartalar harakatlanmaydi. */
+@utility interactive {
+  cursor: pointer;
+  transition: box-shadow 160ms ease, border-color 160ms ease, background-color 160ms ease, transform 120ms ease;
+  &:hover { border-color: color-mix(in oklch, var(--primary) 35%, var(--border)); box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 14px -6px color-mix(in oklch, var(--primary) 30%, transparent); }
+  &:active { transform: scale(0.99); }
+  &:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+}
+/* Sahifa almashganda — bitta qisqa paydo bo'lish (foydalanuvchi harakatiga javob) */
+@keyframes page-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.page-in { animation: page-in 180ms ease-out backwards; } /* backwards: tugagach transform qolmaydi (fixed bolalar buzilmaydi) */
+
 @media (prefers-reduced-motion: reduce) {
   .stripes-move { animation: none; }
+  .page-in { animation: none; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }

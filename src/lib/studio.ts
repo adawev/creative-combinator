@@ -44,6 +44,95 @@ export const emptyMeta = (title = ''): VideoMeta => ({
   captions: [],
 })
 
+// ---------- Yuklash andozalari (YouTube Studio → Settings → Upload defaults analogi) ----------
+// YouTube'ning o'z andozalari faqat youtube.com/upload orqali brauzerdan yuklashga ta'sir qiladi va API'da yo'q —
+// shuning uchun platforma ularni o'zi saqlaydi va API orqali yuklashda har bir videoga qo'llaydi.
+
+export type UploadDefaults = {
+  titleTemplate: string // {fayl} {kanal} {sana} {raqam}
+  description: string // asosiy tavsif oxiriga qo'shiladi; {sarlavha} {kanal} {sana}
+  tags: string[]
+  categoryId: string
+  privacy: Privacy
+  language: string
+  license: 'youtube' | 'creativeCommon'
+  madeForKids: boolean | null // null — har safar so'ralsin
+  synthetic: boolean | null
+  paidPromotion: boolean
+  embeddable: boolean
+  publicStats: boolean
+  playlistIds: string[]
+}
+
+export const emptyDefaults = (): UploadDefaults => ({
+  titleTemplate: '',
+  description: '',
+  tags: [],
+  categoryId: '22',
+  privacy: 'private',
+  language: 'uz',
+  license: 'youtube',
+  madeForKids: null,
+  synthetic: null,
+  paidPromotion: false,
+  embeddable: true,
+  publicStats: true,
+  playlistIds: [],
+})
+
+export const TEMPLATE_VARS: [string, string][] = [
+  ['{fayl}', 'fayl nomi'],
+  ['{kanal}', 'kanal nomi'],
+  ['{sana}', 'bugungi sana'],
+  ['{raqam}', 'kanaldagi tartib raqami'],
+]
+
+type TemplateVar = 'fayl' | 'kanal' | 'sarlavha' | 'sana' | 'raqam'
+
+/** Andozadagi o'zgaruvchilarni to'ldiradi. `only` berilsa — faqat o'shalar (qolganlari keyinroq, masalan har bir video uchun alohida to'ldiriladi). */
+export function fillTemplate(t: string, v: { fayl?: string; kanal?: string; sarlavha?: string; raqam?: number; sana?: Date }, only?: TemplateVar[]) {
+  const d = v.sana ?? new Date()
+  const map: Record<TemplateVar, string> = {
+    fayl: v.fayl ?? '',
+    kanal: v.kanal ?? '',
+    sarlavha: v.sarlavha ?? '',
+    sana: `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`,
+    raqam: String(v.raqam ?? 1),
+  }
+  let out = t
+  for (const k of only ?? (Object.keys(map) as TemplateVar[])) out = out.replaceAll(`{${k}}`, map[k])
+  // ketma-ket bo'sh joylarni bittaga (qator uzilishlari saqlanadi)
+  return out.replace(/[^\S\n]+/g, ' ').replace(/ *\n */g, '\n').trim()
+}
+
+// Andoza kaliti: haqiqiy kanalda YouTube ID (kanal uzib qayta ulansa ham andoza saqlanadi), demo kanalda — mahalliy ID.
+export const defaultsKey = (c: { id: string; ytId?: string }) => c.ytId ?? c.id
+
+/** Andozani yangi videoga qo'llaydi. `given` — montaj/AI bergan maydonlar (ular ustun), andoza qolganini to'ldiradi. */
+export function applyDefaults(base: VideoMeta, d: UploadDefaults | undefined, ctx: { fayl: string; kanal: string; raqam: number }, given: Partial<VideoMeta> = {}): VideoMeta {
+  if (!d) return { ...base, ...given, title: (given.title ?? base.title).slice(0, 100) }
+  const title = (given.title || (d.titleTemplate ? fillTemplate(d.titleTemplate, ctx) : '') || base.title).slice(0, 100)
+  const footer = d.description ? fillTemplate(d.description, { ...ctx, sarlavha: title }) : ''
+  const description = [given.description ?? '', footer].filter(Boolean).join('\n\n').slice(0, 5000)
+  return {
+    ...base,
+    ...given,
+    title,
+    description,
+    tags: [...new Set([...(given.tags ?? []), ...d.tags])].slice(0, 30),
+    categoryId: given.categoryId ?? d.categoryId,
+    privacy: given.privacy ?? d.privacy,
+    language: given.language ?? d.language,
+    license: given.license ?? d.license,
+    madeForKids: given.madeForKids ?? d.madeForKids,
+    synthetic: given.synthetic ?? d.synthetic,
+    paidPromotion: given.paidPromotion ?? d.paidPromotion,
+    embeddable: given.embeddable ?? d.embeddable,
+    publicStats: given.publicStats ?? d.publicStats,
+    playlistIds: [...new Set([...(given.playlistIds ?? []), ...d.playlistIds])],
+  }
+}
+
 // YouTube standart kategoriyalari (ID — API'dagi qiymat).
 export const CATEGORIES: [string, string][] = [
   ['1', 'Film va animatsiya'],
@@ -52,29 +141,29 @@ export const CATEGORIES: [string, string][] = [
   ['15', 'Uy hayvonlari'],
   ['17', 'Sport'],
   ['19', 'Sayohat va voqealar'],
-  ['20', "O'yinlar"],
+  ['20', "O‘yinlar"],
   ['22', 'Odamlar va bloglar'],
   ['23', 'Komediya'],
-  ['24', "Ko'ngilochar"],
+  ['24', "Ko‘ngilochar"],
   ['25', 'Yangiliklar va siyosat'],
   ['26', "Uslub va maslahatlar"],
-  ['27', "Ta'lim"],
+  ['27', "Ta’lim"],
   ['28', 'Fan va texnologiya'],
   ['29', 'Notijorat va faollik'],
 ]
 
 export const LANGUAGES: [string, string][] = [
-  ['uz', "O'zbekcha"],
+  ['uz', "O‘zbekcha"],
   ['ru', 'Ruscha'],
   ['en', 'Inglizcha'],
   ['tr', 'Turkcha'],
   ['kk', 'Qozoqcha'],
-  ['ky', "Qirg'izcha"],
+  ['ky', "Qirg‘izcha"],
   ['tg', 'Tojikcha'],
   ['ar', 'Arabcha'],
 ]
 
-export const privacyLabel: Record<Privacy, string> = { private: 'Shaxsiy', unlisted: "Ro'yxatsiz", public: 'Ommaviy' }
+export const privacyLabel: Record<Privacy, string> = { private: 'Shaxsiy', unlisted: "Ro‘yxatsiz", public: 'Ommaviy' }
 
 // YouTube teglar limitini qanday hisoblaydi: vergullar ham, bo'shliqli teg — qo'shtirnoq bilan.
 export const tagsLength = (tags: string[]) => tags.reduce((s, t) => s + t.length + (t.includes(' ') ? 2 : 0), 0) + Math.max(0, tags.length - 1)
@@ -184,8 +273,8 @@ export function runChecks(meta: VideoMeta, probe: Probe | null, library: Video[]
   )
   c.push(
     meta.synthetic === null
-      ? { id: 'ai', label: "O'zgartirilgan kontent (AI)", level: 'warn', note: 'Javob bering — realistik AI kontent oshkor qilinishi kerak' }
-      : { id: 'ai', label: "O'zgartirilgan kontent (AI)", level: 'ok', note: meta.synthetic ? 'Oshkor qilindi' : "Yo'q" },
+      ? { id: 'ai', label: "O‘zgartirilgan kontent (AI)", level: 'warn', note: 'Javob bering — realistik AI kontent oshkor qilinishi kerak' }
+      : { id: 'ai', label: "O‘zgartirilgan kontent (AI)", level: 'ok', note: meta.synthetic ? 'Oshkor qilindi' : "Yo‘q" },
   )
   if (byteLength(meta.description) > 5000 || badChars(meta.description)) c.push({ id: 'desc', label: 'Tavsif', level: 'error', note: '5000 baytgacha, < va > bo‘lmasin' })
   if (tagsLength(meta.tags) > 500) c.push({ id: 'tags', label: 'Teglar', level: 'error', note: `${tagsLength(meta.tags)}/500` })

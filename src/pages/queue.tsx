@@ -36,7 +36,7 @@ export function Queue() {
             <Thumb job={j} className="w-20" />
             <div className="min-w-0">
               <p className="max-w-72 truncate font-medium">{j.title}</p>
-              <p className="font-mono text-[11px] text-muted-foreground">
+              <p className="tabular-nums text-xs text-muted-foreground">
                 {j.kind === 'shorts' ? `${j.clips?.length ?? 0} ta shorts` : tc(j.duration)} · {visibilityLabel[j.visibility]}
               </p>
             </div>
@@ -50,20 +50,21 @@ export function Queue() {
           <div className="flex w-36 flex-col gap-1.5">
             <StatusBadge status={j.status} className="self-start" />
             {match.active(j) && <Progress value={j.progress} className="h-1" aria-label={`${Math.round(j.progress)}%`} />}
-            {j.error && <span className="max-w-36 truncate text-[11px] text-destructive" title={j.error}>{j.error}</span>}
+            {j.error && <span className="max-w-36 truncate text-xs text-destructive-ink" title={j.error}>{j.error}</span>}
           </div>
         ),
       },
       {
         header: 'Vaqt',
-        cell: ({ row: { original: j } }) => <span className="font-mono text-xs whitespace-nowrap text-muted-foreground">{when(j.at ?? j.createdAt)}</span>,
+        cell: ({ row: { original: j } }) => <span className="tabular-nums text-xs whitespace-nowrap text-muted-foreground">{when(j.at ?? j.createdAt)}</span>,
       },
       {
-        header: "Ko'rish",
-        cell: ({ row: { original: j } }) => <span className="font-mono text-xs tabular">{j.views !== undefined ? compact(j.views) : '—'}</span>,
+        header: "Ko‘rish",
+        cell: ({ row: { original: j } }) => <span className="tabular-nums text-xs">{j.views !== undefined ? compact(j.views) : '—'}</span>,
       },
       {
         id: 'actions',
+        header: () => <span className="sr-only">Amallar</span>,
         cell: ({ row: { original: j } }) => (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -90,7 +91,7 @@ export function Queue() {
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem variant="destructive" onClick={() => dispatch({ type: 'removeJob', id: j.id })}>
-                <Trash2 /> O'chirish
+                <Trash2 /> O‘chirish
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -121,8 +122,8 @@ export function Queue() {
           )
             .filter(([k]) => k !== 'failed' || count('failed') > 0)
             .map(([k, l]) => (
-            <TabsTrigger key={k} value={k}>
-              {l} <span className="ml-1 font-mono text-[11px] text-muted-foreground">{count(k)}</span>
+            <TabsTrigger key={k} value={k} filter>
+              {l} <span className="ml-1 tabular-nums text-xs text-muted-foreground">{count(k)}</span>
             </TabsTrigger>
           ))}
         </TabsList>
@@ -154,7 +155,7 @@ export function Queue() {
             {rows.length === 0 && (
               <TableRow>
                 <TableCell colSpan={columns.length} className="h-32 text-center text-muted-foreground">
-                  Bo'sh
+                  Bo‘sh
                 </TableCell>
               </TableRow>
             )}
